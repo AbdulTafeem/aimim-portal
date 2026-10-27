@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.netlify.bandlagudamim.twa",
+        "sha256_cert_fingerprints": ["56:D2:8A:87:6D:F4:DC:A8:E6:A0:ED:F4:A6:80:16:31:FF:7B:68:74:39:E7:7C:76:B9:D3:99:1E:F5:F6:F3:CD"]
+      }
+    }]
