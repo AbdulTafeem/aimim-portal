@@ -1,85 +1,74 @@
-const CACHE_NAME = 'aimim-portal-v1';
-const PRECACHE_ASSETS = [
+const CACHE_NAME = 'aimim-portal-v1.0.0';
+
+// Core assets to pre-cache on install
+const ASSETS_TO_CACHE = [
   '/',
+  '/images.jpg',
   '/manifest.json',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
-  '/icons/icon-maskable-512.png'
+  '/icons/apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_ASSETS))
+    caches.open(CACHE_NAME).then((cache) => {
+      return cache.addAll(ASSETS_TO_CACHE);
+    })
   );
-  self.skipWaiting();
+});
+
+// Triggered by ServiceWorkerRegister.tsx when an update is found
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
-        cacheNames
-          .filter((name) => name !== CACHE_NAME)
-          .map((name) => caches.delete(name))
+        cacheNames.map((cacheName) => {
+          // Delete old caches when a new version activates
+          if (cacheName !== CACHE_NAME) {
+            console.log('Deleting old cache:', cacheName);
+            return caches.delete(cacheName);
+          }
+        })
       );
-    })
+    }).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // 1. Bypass completely: non-GET requests (e.g., POST)
-  if (event.request.method !== 'GET') {
-    return;
-  }
-
-  // 2. Bypass completely: Live Google Sheet data
+  // STRICT RULE: NEVER cache Google Apps Script API calls or non-GET requests
   if (
-    url.hostname.includes('script.google.com') ||
-    url.hostname.includes('googleusercontent.com')
+    event.request.method !== 'GET' ||
+    url.hostname === 'script.google.com' ||
+    url.hostname === 'script.googleusercontent.com' ||
+    url.pathname.startsWith('/api/')
   ) {
-    return;
+    return; // Bypass service worker completely
   }
 
-  // 3. Cache-first for static Next.js assets and icons
-  if (
-    url.pathname.startsWith('/_next/static/') ||
-    url.pathname.startsWith('/icons/')
-  ) {
-    event.respondWith(
-      caches.match(event.request).then((cachedResponse) => {
-        if (cachedResponse) {
-          return cachedResponse;
-        }
-        return fetch(event.request).then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
-            const responseToCache = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(event.request, responseToCache);
-            });
-          }
-          return networkResponse;
-        });
-      })
-    );
-    return;
-  }
-
-  // 4. Network-first for page navigations
+  // Network-first strategy for UI and assets to ensure the app is always up to date
   event.respondWith(
     fetch(event.request)
-      .then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
-          const responseToCache = networkResponse.clone();
+      .then((response) => {
+        // If valid response, clone and update cache
+        if (response && response.status === 200 && response.type === 'basic') {
+          const responseToCache = response.clone();
           caches.open(CACHE_NAME).then((cache) => {
             cache.put(event.request, responseToCache);
           });
         }
-        return networkResponse;
+        return response;
       })
       .catch(() => {
+        // If network fails (offline), serve from cache
         return caches.match(event.request);
       })
   );

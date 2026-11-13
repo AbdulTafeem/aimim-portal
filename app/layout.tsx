@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Inter, JetBrains_Mono, Playfair_Display } from 'next/font/google';
 import './globals.css';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
+import { LiquidGlassDefs } from '@/components/LiquidGlass';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -30,8 +31,13 @@ export const metadata: Metadata = {
     follow: false,
   },
   icons: {
-    icon: '/images.jpg',
-    apple: '/icons/icon-192.png',
+    icon: [
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: [
+      { url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+    ],
   },
   appleWebApp: {
     capable: true,
@@ -56,6 +62,7 @@ export default function RootLayout({
     <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable} ${playfair.variable}`}>
       <body className="min-h-screen antialiased">
         <ServiceWorkerRegister />
+        <LiquidGlassDefs />
         {children}
       </body>
     </html>

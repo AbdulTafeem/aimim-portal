@@ -1,4 +1,3 @@
-// components/MeadowFooter.tsx
 'use client';
 import React, { useEffect, useRef, useState } from 'react';
 
@@ -21,7 +20,7 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
         entries.forEach(entry => {
           if (entry.isIntersecting) {
             setShouldLoadVideo(true);
-            if (videoRef.current) {
+            if (videoRef.current && document.visibilityState === 'visible') {
               videoRef.current.play().catch(() => {});
             }
           } else {
@@ -38,8 +37,22 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
       observer.observe(footerRef.current);
     }
 
+    // Battery saver: Pause the heavy video when the user switches browser tabs
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden' && videoRef.current) {
+        videoRef.current.pause();
+      } else if (document.visibilityState === 'visible' && videoRef.current) {
+        const rect = footerRef.current?.getBoundingClientRect();
+        if (rect && rect.top < window.innerHeight && rect.bottom >= 0) {
+          videoRef.current.play().catch(() => {});
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
     return () => {
       observer.disconnect();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, []);
 
@@ -76,7 +89,7 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
           z-index: 1;
           -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.1) 15%, black 45%);
           mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.1) 15%, black 45%);
-          background: url('https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261014_121838_c97d0940-f430-4304-8573-4f47ee44f447.png') center bottom / cover no-repeat;
+          background: linear-gradient(to bottom, #0f7a56, #0b1f17), url('https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261014_121838_c97d0940-f430-4304-8573-4f47ee44f447.png') center bottom / cover no-repeat;
         }
 
         .mf-video {
@@ -86,6 +99,11 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
           height: 100%;
           object-fit: cover;
           object-position: center bottom;
+          opacity: 0;
+          transition: opacity 1s ease-in-out;
+        }
+        .mf-video.is-loaded {
+          opacity: 1;
         }
 
         .mf-content-layer {
@@ -153,6 +171,7 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
             autoPlay
             preload="none"
             className="mf-video"
+            onLoadedData={(e) => (e.target as HTMLVideoElement).classList.add('is-loaded')}
           />
         )}
       </div>

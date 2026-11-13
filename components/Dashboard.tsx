@@ -3,81 +3,33 @@
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';
 import {
   LogOut, LayoutDashboard, FileText, Search, RefreshCw,
   Phone, MessageCircle, Clock, ShieldCheck, UserX, Download, X,
-  AlertTriangle, Send, ChevronRight, Users, Layers,
-  UserCheck, ChevronDown, ArrowUpDown, Printer,
-  SearchX, Bell, CheckCircle2, Info, Loader2, Mail
+  AlertTriangle, ChevronRight, Users, Layers, UserCheck, 
+  ChevronDown, ArrowUpDown, Printer, SearchX, Bell, CheckCircle2, 
+  Info, Loader2, Mail, Filter, RotateCcw, Copy
 } from 'lucide-react';
 import MeadowFooter from './MeadowFooter';
-
-interface RecordItem {
-  id: string; refId: string; name: string; phone: string; locality: string;
-  type: string; notes: string; status: string; appliedDate: string;
-  worker: string; workerPhone: string; rejectReason: string; remarks: string;
-  lastUpdated: string; dmSent: boolean; dmSentBy?: string; dmSentAt?: string;
-  isDuplicate: boolean; doNotContact: boolean; rowIndex: number;
-}
-
-type SortField = 'name' | 'refId' | 'locality' | 'type' | 'status' | 'appliedDate' | 'worker';
+import VoterRollSection from './VoterRollSection';
+import { GlassSurface } from './LiquidGlass';
+import SwipeRow from './SwipeRow';
+import RecordSheet from './RecordSheet';import { 
+  RecordItem, cleanPhoneNumber, normalizeForm, normalizeStatus, parseDate,
+  isApproved, isRejected, getWhatsAppMessageText, formatRef, toTitleCase,
+  isYes, norm, INFO_CONTENT, springTransition, stagger
+} from '../lib/utils';
+import { useIsMobile, useModalLock } from '../lib/hooks';
 
 const API_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyGPzFyBWn1YETl7m6OM0rMgCVpKcVtZQD-iUfAfeypL00kxF7L96vIq0mKuH9JHhlN_w/exec';
 const TABS = ['Overview', 'Records', 'Pending DMs', 'Analytics'];
+const DESKTOP_TABS = ['Overview', 'Records', 'Pending DMs', 'Analytics', 'KISMATPUR VOTES', 'DRAFT LIST 2026'];
+type SortField = 'name' | 'refId' | 'locality' | 'type' | 'status' | 'appliedDate' | 'worker';
 
-const norm = (s: unknown) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
-const isYes = (v: unknown) => ['yes', 'y', 'true', 'sent', 'dmsent', 'done'].includes(norm(v));
-
-const cleanPhoneNumber = (phoneStr: string) => {
-  if (!phoneStr) return { cleanPhone: '', isValid: false };
-  let digits = phoneStr.replace(/\D/g, '');
-  if (digits.startsWith('91') && digits.length === 12) digits = digits.slice(2);
-  else if (digits.startsWith('0') && digits.length === 11) digits = digits.slice(1);
-  return { cleanPhone: digits, isValid: digits.length === 10 };
-};
-
-const toTitleCase = (str: string) => str ? str.toLowerCase().replace(/(?:^|\s|-|\()\S/g, (m) => m.toUpperCase()) : '';
-const formatRef = (ref: string) => ref.length > 16 ? `${ref.slice(0, 5)}...${ref.slice(-4)}` : ref;
-
-const isApproved = (st: string) => { const s = st.toLowerCase(); return s.includes('approve') || s.includes('done'); };
-const isRejected = (st: string) => st.toLowerCase().includes('reject');
-
-const getWhatsAppMessageText = (item: RecordItem, template: string = 'auto'): string => {
-  const name = item.name !== '—' ? item.name : 'Applicant';
-  const ref = item.refId !== '—' ? item.refId : 'Pending';
-  const st = item.status.toLowerCase();
-
-  if (template === 'approved' || (template === 'auto' && (st.includes('approve') || st.includes('done')))) {
-    return `Assalamu Alaikum ${name},\nThis is from AIMIM Bandlaguda Jagir.\nGood news! Your Voter ID application (Ref: ${ref}) has been approved.\nJazakAllah Khair.`;
-  }
-  if (template === 'rejected' || (template === 'auto' && st.includes('reject'))) {
-    const rawReason = item.rejectReason && item.rejectReason !== '—' ? item.rejectReason.trim() : '';
-    const reason = rawReason || 'some documents need to be updated';
-    return `Assalamu Alaikum ${name},\nThis is from AIMIM Bandlaguda Jagir.\nYour Voter ID application (Ref: ${ref}) needs correction: ${reason}. Please contact us so we can help you fix it.\nJazakAllah Khair.`;
-  }
-  return `Assalamu Alaikum ${name},\nThis is from AIMIM Bandlaguda Jagir.\nYour Voter ID application (Ref: ${ref}) is currently under review. We will update you as soon as it is processed.\nJazakAllah Khair.`;
-};
-
-const heatStyle = (ratio: number): React.CSSProperties => ({
-  background: `linear-gradient(145deg, rgba(255,255,255,${0.62 - ratio * 0.2}), rgba(16,185,129,${0.1 + ratio * 0.5}))`,
-});
-
-const stagger = (i: number) => ({ '--i': i } as React.CSSProperties);
-const springTransition = { type: 'spring' as const, damping: 28, stiffness: 280, mass: 0.8 };
-const dkTransition = { duration: 0.22, ease: [0.16, 1, 0.3, 1] };
-
-const GlassDefs = () => (
-  <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true" focusable="false">
-    <defs>
-      <filter id="lg-lens" x="-5%" y="-5%" width="110%" height="110%" colorInterpolationFilters="sRGB">
-        <feTurbulence type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="2" seed="7" result="noise" />
-        <feGaussianBlur in="noise" stdDeviation="2" result="soft" />
-        <feDisplacementMap in="SourceGraphic" in2="soft" scale="22" xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-    </defs>
-  </svg>
-);
+/* ==========================================================================
+   EXTRACTED INLINE COMPONENTS (Prevents Unmounting/Remounting)
+   ========================================================================== */
 
 const StatusPill = React.memo(({ status }: { status: string }) => {
   if (isApproved(status)) return <span className="status status-ok"><ShieldCheck size={13} /> Approved</span>;
@@ -131,14 +83,18 @@ const AnimatedNumber = React.memo(({ value }: { value: number }) => {
   const prevValue = useRef(0);
 
   useEffect(() => {
-    const start = prevValue.current; const end = value;
+    const start = prevValue.current; 
+    const end = value;
     if (start === end) { setDisplayValue(end); return; }
     
     if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setDisplayValue(end); prevValue.current = end; return;
     }
 
-    const duration = 900; let startTime: number; let reqId: number;
+    const duration = 900; 
+    let startTime: number; 
+    let reqId: number;
+    
     const updateNumber = (currentTime: number) => {
       if (!startTime) startTime = currentTime;
       const progress = Math.min((currentTime - startTime) / duration, 1);
@@ -155,16 +111,19 @@ const AnimatedNumber = React.memo(({ value }: { value: number }) => {
 });
 AnimatedNumber.displayName = 'AnimatedNumber';
 
-const Ring = ({ value, size = 120, stroke = 11 }: { value: number; size?: number; stroke?: number }) => {
+const Ring = React.memo(({ value, size = 120, stroke = 11 }: { value: number; size?: number; stroke?: number }) => {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const [shown, setShown] = useState(0);
+  
   useEffect(() => { 
     if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setShown(value); return;
     }
-    const t = setTimeout(() => setShown(value), 250); return () => clearTimeout(t); 
+    const t = setTimeout(() => setShown(value), 250); 
+    return () => clearTimeout(t); 
   }, [value]);
+  
   return (
     <div className="ring" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
@@ -174,18 +133,22 @@ const Ring = ({ value, size = 120, stroke = 11 }: { value: number; size?: number
       <span className="ring-label num" style={{ fontSize: size * 0.24 }}>{value}%</span>
     </div>
   );
-};
+});
+Ring.displayName = 'Ring';
 
-const DkRing = ({ value, size = 140, stroke = 12 }: { value: number; size?: number; stroke?: number }) => {
+const DkRing = React.memo(({ value, size = 140, stroke = 12 }: { value: number; size?: number; stroke?: number }) => {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const [shown, setShown] = useState(0);
+  
   useEffect(() => { 
     if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setShown(value); return;
     }
-    const t = setTimeout(() => setShown(value), 150); return () => clearTimeout(t); 
+    const t = setTimeout(() => setShown(value), 150); 
+    return () => clearTimeout(t); 
   }, [value]);
+  
   return (
     <div className="dk-ring" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
@@ -195,13 +158,15 @@ const DkRing = ({ value, size = 140, stroke = 12 }: { value: number; size?: numb
       <span className="dk-ring-label">{value}%</span>
     </div>
   );
-};
+});
+DkRing.displayName = 'DkRing';
 
 type OverlayVariant = 'center' | 'sheet' | 'drawer';
 
 const Overlay = ({ variant, onClose, label, z = 2000, children }: { variant: OverlayVariant; onClose: () => void; label: string; z?: number; children: React.ReactNode }) => {
   const initial = variant === 'sheet' ? { y: '100%' } : variant === 'drawer' ? { x: '112%' } : { opacity: 0, scale: 0.94, y: 18 };
   const animate = variant === 'sheet' ? { y: 0 } : variant === 'drawer' ? { x: 0 } : { opacity: 1, scale: 1, y: 0 };
+  
   return (
     <div className={`overlay overlay-${variant}`} style={{ zIndex: z }} role="dialog" aria-modal="true" aria-label={label}>
       <motion.div className="overlay-back" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onPointerDown={onClose} />
@@ -213,19 +178,16 @@ const Overlay = ({ variant, onClose, label, z = 2000, children }: { variant: Ove
   );
 };
 
-function useIsMobile() {
-  const [m, setM] = useState<boolean>(() => typeof window !== 'undefined' && window.innerWidth <= 767);
-  useEffect(() => {
-    const on = () => setM(window.innerWidth <= 767);
-    on();
-    window.addEventListener('resize', on);
-    return () => window.removeEventListener('resize', on);
-  }, []);
-  return m;
-}
+const DkSortTh = React.memo(({ field, currentSort, currentOrder, onSort, children, className = '' }: { field: SortField; currentSort: SortField; currentOrder: 'asc'|'desc'; onSort: (f: SortField) => void; children: React.ReactNode; className?: string }) => (
+  <th className={`dk-sortable ${className}`} onClick={() => onSort(field)} aria-sort={currentSort === field ? (currentOrder === 'asc' ? 'ascending' : 'descending') : 'none'}>
+    {children}
+    <ArrowUpDown size={14} className={`dk-sort-icon ${currentSort === field ? 'is-active' : ''}`} />
+  </th>
+));
+DkSortTh.displayName = 'DkSortTh';
 
 const todayLabel = () => new Date().toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' });
-
+const isSameDay = (d1: Date | null, d2: Date) => !!d1 && d1.getDate() === d2.getDate() && d1.getMonth() === d2.getMonth() && d1.getFullYear() === d2.getFullYear();
 const greetingFor = () => {
   const h = parseInt(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata', hour: 'numeric', hour12: false }), 10);
   if (h < 12) return 'Good morning';
@@ -233,7 +195,13 @@ const greetingFor = () => {
   return 'Good evening';
 };
 
+/* ==========================================================================
+   MAIN DASHBOARD COMPONENT
+   ========================================================================== */
+
 export default function Dashboard({ sessionToken, onLogout }: { sessionToken: string; onLogout: () => void }) {
+  const isMobile = useIsMobile();
+  
   const [data, setData] = useState<RecordItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [syncError, setSyncError] = useState<string | null>(null);
@@ -244,11 +212,14 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
   const [selectedWard, setSelectedWard] = useState<string>('All');
   const [selectedWorker, setSelectedWorker] = useState<string>('All');
   const [formTypeFilter, setFormTypeFilter] = useState<string>('All');
+  const [dateFilter, setDateFilter] = useState<string>('All');
+  const [rejectFilter, setRejectFilter] = useState<string>('All');
 
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedRecord, setSelectedRecord] = useState<RecordItem | null>(null);
   const [msgTemplate, setMsgTemplate] = useState<string>('auto');
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   const [sortField, setSortField] = useState<SortField>('appliedDate');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
@@ -261,12 +232,11 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
   const [pendingDmConfirm, setPendingDmConfirm] = useState<RecordItem | null>(null);
   const [activePendingDm, setActivePendingDm] = useState<RecordItem | null>(null);
   const [isWritingDmId, setIsWritingDmId] = useState<string | null>(null);
+  const verifyTimersRef = useRef<Record<string, NodeJS.Timeout>>({});
   
-  // Pending DMs 3-pane state
   const [pendingSearch, setPendingSearch] = useState('');
   const [pendingWardFilter, setPendingWardFilter] = useState('All');
   
-  // Menu State
   const [showUserMenu, setShowUserMenu] = useState(false);
   const userBtnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -287,14 +257,16 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
   });
   
   const [infoModal, setInfoModal] = useState<null | 'terms' | 'privacy' | 'support'>(null);
+  const [showCommandPalette, setShowCommandPalette] = useState(false);
+  const [paletteQuery, setPaletteQuery] = useState('');
+  const [isPrinting, setIsPrinting] = useState(false);
+  const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
 
   const prevDataRef = useRef<string | null>(null);
   const parsedRef = useRef<RecordItem[] | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
-  const isMobile = useIsMobile();
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Refs for callbacks
   const activePendingDmRef = useRef(activePendingDm);
   const selectedRecordRef = useRef(selectedRecord);
   const onLogoutRef = useRef(onLogout);
@@ -303,19 +275,21 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
   useEffect(() => { selectedRecordRef.current = selectedRecord; }, [selectedRecord]);
   useEffect(() => { onLogoutRef.current = onLogout; }, [onLogout]);
 
-  const performLogout = useCallback(() => {
-    onLogoutRef.current();
-  }, []);
+  const performLogout = useCallback(() => onLogoutRef.current(), []);
 
   // Keyboard Shortcuts (Desktop)
   useEffect(() => {
     if (isMobile) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === '/' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setShowCommandPalette(prev => !prev);
+        setPaletteQuery('');
+      } else if (e.key === '/' && !showCommandPalette && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
         e.preventDefault();
         searchInputRef.current?.focus();
-      }
-      if (e.key === 'Escape') {
+      } else if (e.key === 'Escape') {
+        setShowCommandPalette(false);
         setSelectedRecord(null);
         setPendingDmConfirm(null);
         setVerifyingDmId(null);
@@ -325,8 +299,20 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [isMobile, infoModal]);
+  }, [isMobile, infoModal, showCommandPalette]);
 
+  useEffect(() => {
+    const handleBeforePrint = () => setIsPrinting(true);
+    const handleAfterPrint = () => setIsPrinting(false);
+    window.addEventListener('beforeprint', handleBeforePrint);
+    window.addEventListener('afterprint', handleAfterPrint);
+    return () => {
+      window.removeEventListener('beforeprint', handleBeforePrint);
+      window.removeEventListener('afterprint', handleAfterPrint);
+    };
+  }, []);
+
+  // Desktop User Menu Click Outside
   useEffect(() => {
     if (!showUserMenu || isMobile) return;
     const handleOutsideClick = (e: MouseEvent | TouchEvent) => {
@@ -351,24 +337,17 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
     };
   }, [showUserMenu, isMobile]);
 
-  useEffect(() => {
-    if (/Chrome\/|Edg\//.test(navigator.userAgent)) document.documentElement.classList.add('lg-refract');
-    return () => document.documentElement.classList.remove('lg-refract');
-  }, []);
-
-  const isModalOpen = showIdentityPicker || !!selectedRecord || !!pendingDmConfirm || !!infoModal;
-  useEffect(() => {
-    if (isModalOpen) document.body.style.overflow = 'hidden';
-    else document.body.style.overflow = '';
-    return () => { document.body.style.overflow = ''; };
-  }, [isModalOpen]);
+  // Use the extracted iOS-safe modal lock for all non-sheet modals
+  const isModalOpen = showIdentityPicker || !!pendingDmConfirm || !!infoModal || showMobileFilters || showCommandPalette;
+  useModalLock(isModalOpen);
 
   const handleSort = useCallback((field: SortField) => {
-    setSortField(prev => {
-      if (prev === field) { setSortOrder(o => o === 'asc' ? 'desc' : 'asc'); return prev; }
-      setSortOrder('asc'); return field;
+    setSortOrder(prevOrder => {
+      if (sortField === field) return prevOrder === 'asc' ? 'desc' : 'asc';
+      return 'asc';
     });
-  }, []);
+    setSortField(field);
+  }, [sortField]);
 
   const triggerToast = useCallback((message: string, type: 'success' | 'error', item?: RecordItem) => {
     setToast({ message, type, item });
@@ -379,7 +358,8 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
   const handleSelectIdentity = useCallback((name: string) => {
     setActiveIdentity(name); 
     try { localStorage.setItem('aimim_active_identity', name); } catch(e) {}
-    setShowIdentityPicker(false); setShowUserMenu(false);
+    setShowIdentityPicker(false); 
+    setShowUserMenu(false);
     triggerToast(`Logged in as ${name}`, 'success');
   }, [triggerToast]);
 
@@ -388,18 +368,31 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
     const headers: string[] = (rawData[0] || []).map((h: any) => String(h ?? '').trim());
     let idxDmSent = headers.findIndex(h => { const nh = norm(h); return nh === 'dmsent' || nh === 'dm' || nh === 'dmsentstatus' || nh === 'dmstatus'; });
     if (idxDmSent === -1 && headers.length > 10) idxDmSent = 10;
+    
     const seenRefIds = new Set<string>();
+    const seenNamePhones = new Set<string>();
 
     return rawData.slice(1).map((cols: any, idx: number) => {
-      const rowIndex = idx + 2; const rawRef = String(cols[0] || '').trim(); const refId = rawRef || '—';
-      let isDuplicate = false;
-      if (rawRef && rawRef !== '—') { if (seenRefIds.has(rawRef)) isDuplicate = true; else seenRefIds.add(rawRef); }
-      const dmColVal = idxDmSent !== -1 ? cols[idxDmSent] : cols[10];
+      const rowIndex = idx + 2; 
+      const rawRef = String(cols[0] || '').trim(); 
+      const refId = rawRef || '—';
+      const name = toTitleCase(String(cols[1] || '').trim()) || '—';
+      const phone = String(cols[2] || '').trim() || '—';
+      const { cleanPhone } = cleanPhoneNumber(phone);
+      const namePhoneKey = `${name.toLowerCase()}|${cleanPhone}`;
       const wardRaw = String(cols[3] || '').trim();
+      const dmColVal = idxDmSent !== -1 ? cols[idxDmSent] : cols[10];
+
+      let isDuplicate = false;
+      if (rawRef && rawRef !== '—') { 
+        if (seenRefIds.has(rawRef)) isDuplicate = true; else seenRefIds.add(rawRef); 
+      }
+      if (name !== '—' && cleanPhone.length >= 10) {
+        if (seenNamePhones.has(namePhoneKey)) isDuplicate = true; else seenNamePhones.add(namePhoneKey);
+      }
 
       return {
-        id: `ROW-${rowIndex}`, refId, name: toTitleCase(String(cols[1] || '').trim()) || '—',
-        phone: String(cols[2] || '').trim() || '—', locality: wardRaw ? toTitleCase(wardRaw) : 'Unassigned',
+        id: `ROW-${rowIndex}`, refId, name, phone, locality: wardRaw ? toTitleCase(wardRaw) : 'Unassigned',
         type: String(cols[4] || '').trim() || '—', notes: String(cols[5] || '').trim() || '—',
         status: String(cols[6] || 'Pending').trim(), appliedDate: String(cols[7] || '').trim() || '—',
         worker: toTitleCase(String(cols[8] || '').trim()) || 'Unassigned', workerPhone: String(cols[9] || '').trim() || '—',
@@ -463,7 +456,13 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
     const interval = setInterval(() => { if (!document.hidden) fetchData(true); }, 120000);
     const handleVis = () => { if (!document.hidden) fetchData(true); };
     document.addEventListener('visibilitychange', handleVis);
-    return () => { clearInterval(interval); document.removeEventListener('visibilitychange', handleVis); if (abortControllerRef.current) abortControllerRef.current.abort(); };
+    
+    return () => { 
+      clearInterval(interval); 
+      document.removeEventListener('visibilitychange', handleVis); 
+      if (abortControllerRef.current) abortControllerRef.current.abort(); 
+      Object.values(verifyTimersRef.current).forEach(clearTimeout);
+    };
   }, [fetchData]);
 
   useEffect(() => {
@@ -476,14 +475,13 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
     setShowUserMenu(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (!isMobile && tabName === 'Pending DMs' && !activePendingDmRef.current) {
-      // Auto select first pending DM on desktop
       const pendingDms = data.filter(d => !d.dmSent);
       if (pendingDms.length > 0) setActivePendingDm(pendingDms[0]);
     }
   }, [data, isMobile]);
 
-  const goRecords = useCallback((status: string, ward: string = 'All') => {
-    setStatusFilter(status); setSelectedWard(ward); setFormTypeFilter('All'); setSearch(''); setVisibleCount(50);
+  const goRecords = useCallback((status: string, ward: string = 'All', worker: string = 'All', reject: string = 'All') => {
+    setStatusFilter(status); setSelectedWard(ward); setSelectedWorker(worker); setRejectFilter(reject); setFormTypeFilter('All'); setDateFilter('All'); setSearch(''); setVisibleCount(50);
     handleTabChange('Records');
   }, [handleTabChange]);
 
@@ -491,41 +489,67 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
     let approved = 0, rejected = 0, dmSent = 0, today = 0;
     const pendingDms: RecordItem[] = [];
     const istDate = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
-    const istTodayStr = istDate.getFullYear() + '-' + String(istDate.getMonth() + 1).padStart(2, '0') + '-' + String(istDate.getDate()).padStart(2, '0');
 
-    const workloads: Record<string, number> = {};
     const wardsMap: Record<string, { name: string; total: number; pending: number }> = {};
     const pendingWardsSet = new Set<string>();
+    const memberStats: Record<string, { total: number; approved: number; rejected: number; pending: number; dmSent: number }> = {};
+    const rejectStats: Record<string, number> = {};
+    const aging = { '0-3': 0, '4-7': 0, '8+': 0, unknown: 0 };
 
     data.forEach(d => {
-      const st = d.status.toLowerCase();
-      if (st.includes('approve') || st.includes('done')) approved++; else if (st.includes('reject')) rejected++;
+      const normStatus = normalizeStatus(d.status);
+      const w = d.worker || 'Unassigned'; 
+      if (!memberStats[w]) memberStats[w] = { total: 0, approved: 0, rejected: 0, pending: 0, dmSent: 0 };
+      
+      memberStats[w].total++;
+      if (d.dmSent) memberStats[w].dmSent++;
+
+      if (normStatus === 'Approved') {
+        approved++; memberStats[w].approved++;
+      } else if (normStatus === 'Rejected') {
+        rejected++; memberStats[w].rejected++;
+        const rr = d.rejectReason && d.rejectReason !== '—' ? toTitleCase(d.rejectReason.trim()) : 'Unspecified';
+        rejectStats[rr] = (rejectStats[rr] || 0) + 1;
+      } else {
+        memberStats[w].pending++;
+        const appDate = parseDate(d.appliedDate);
+        if (appDate) {
+          const diffDays = Math.floor((istDate.getTime() - appDate.getTime()) / (1000 * 3600 * 24));
+          if (diffDays <= 3) aging['0-3']++;
+          else if (diffDays <= 7) aging['4-7']++;
+          else aging['8+']++;
+        } else {
+          aging.unknown++;
+        }
+      }
+
       if (d.dmSent) dmSent++; else {
         pendingDms.push(d);
         if (d.locality) pendingWardsSet.add(d.locality);
       }
-      if (d.appliedDate.includes(istTodayStr) || d.lastUpdated.includes(istTodayStr)) today++;
+      if (isSameDay(parseDate(d.appliedDate), istDate) || isSameDay(parseDate(d.lastUpdated), istDate)) today++;
 
-      const w = d.worker || 'Unassigned'; if (w !== 'Unassigned') workloads[w] = (workloads[w] || 0) + 1;
       const l = d.locality || 'Unassigned';
       if (!wardsMap[l]) wardsMap[l] = { name: l, total: 0, pending: 0 };
       wardsMap[l].total++;
-      if (!st.includes('approve') && !st.includes('done') && !st.includes('reject')) wardsMap[l].pending++;
+      if (normStatus === 'Pending') wardsMap[l].pending++;
     });
 
-    const teamWorkload = Object.entries(workloads).sort((a, b) => b[1] - a[1]);
+    const teamWorkload = Object.entries(memberStats).map(([m, stats]) => [m, stats.total] as [string, number]).sort((a, b) => b[1] - a[1]);
     const wardSummaries = Object.values(wardsMap).sort((a, b) => b.total - a.total);
     const maxWardTotal = Math.max(...wardSummaries.map(w => w.total), 1);
     const total = data.length;
     const pendingWards = Array.from(pendingWardsSet).sort();
 
     const recentRecords = [...data].sort((a, b) => {
-      const da = new Date(a.lastUpdated !== '—' ? a.lastUpdated : a.appliedDate).getTime() || 0;
-      const db = new Date(b.lastUpdated !== '—' ? b.lastUpdated : b.appliedDate).getTime() || 0;
+      const da = parseDate(a.lastUpdated !== '—' ? a.lastUpdated : a.appliedDate)?.getTime() || 0;
+      const db = parseDate(b.lastUpdated !== '—' ? b.lastUpdated : b.appliedDate)?.getTime() || 0;
       return db - da;
     }).slice(0, 6);
+    const rejectBreakdown = Object.entries(rejectStats).sort((a, b) => b[1] - a[1]);
+    const memberReport = Object.entries(memberStats).sort((a, b) => b[1].total - a[1].total);
 
-    return { total, approved, rejected, dmSent, today, pendingDms, recentRecords, pending: total - approved - rejected, approvalRate: total > 0 ? Math.round((approved / total) * 100) : 0, teamWorkload, wardSummaries, maxWardTotal, pendingWards };
+    return { total, approved, rejected, dmSent, today, pendingDms, recentRecords, pending: total - approved - rejected, approvalRate: total > 0 ? Math.round((approved / total) * 100) : 0, teamWorkload, wardSummaries, maxWardTotal, pendingWards, aging, rejectBreakdown, memberReport };
   }, [data]);
 
   const pct = (n: number) => (metrics.total > 0 ? (n / metrics.total) * 100 : 0);
@@ -535,27 +559,52 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
     const q = debouncedSearch.toLowerCase().trim();
     const list = data.filter(item => {
       const matchesSearch = !q || (item.name.toLowerCase().includes(q) || item.refId.toLowerCase().includes(q) || item.phone.includes(q));
-      const lowerSt = item.status.toLowerCase();
+      const normStatus = normalizeStatus(item.status);
+      const normForm = normalizeForm(item.type);
+      
       let matchesStatus = true;
-      if (statusFilter === 'Pending') matchesStatus = !lowerSt.includes('approve') && !lowerSt.includes('done') && !lowerSt.includes('reject');
-      else if (statusFilter === 'Approved') matchesStatus = lowerSt.includes('approve') || lowerSt.includes('done');
-      else if (statusFilter === 'Rejected') matchesStatus = lowerSt.includes('reject');
+      if (statusFilter === 'Pending') matchesStatus = normStatus === 'Pending';
+      else if (statusFilter === 'Approved') matchesStatus = normStatus === 'Approved';
+      else if (statusFilter === 'Rejected') matchesStatus = normStatus === 'Rejected';
       else if (statusFilter === 'DM Sent') matchesStatus = item.dmSent;
       else if (statusFilter === 'Not Sent') matchesStatus = !item.dmSent;
 
-      return matchesSearch && matchesStatus &&
+      let matchesDate = true;
+      if (dateFilter !== 'All') {
+        const d = parseDate(item.appliedDate);
+        if (!d) matchesDate = false;
+        else {
+          const todayDate = new Date();
+          const diffDays = (todayDate.getTime() - d.getTime()) / (1000 * 3600 * 24);
+          if (dateFilter === 'Today') matchesDate = diffDays < 1;
+          else if (dateFilter === 'Last 7 Days') matchesDate = diffDays <= 7;
+          else if (dateFilter === 'Last 30 Days') matchesDate = diffDays <= 30;
+        }
+      }
+
+      let matchesReject = true;
+      if (rejectFilter !== 'All' && statusFilter === 'Rejected') {
+        matchesReject = item.rejectReason.toLowerCase().trim() === rejectFilter.toLowerCase().trim();
+      }
+
+      return matchesSearch && matchesStatus && matchesDate && matchesReject &&
         (selectedWard === 'All' || item.locality.toLowerCase() === selectedWard.toLowerCase()) &&
         (selectedWorker === 'All' || item.worker === selectedWorker) &&
-        (formTypeFilter === 'All' || (formTypeFilter === 'Form 6' ? item.type.toLowerCase().includes('6') || item.type.toLowerCase().includes('new') : item.type.toLowerCase().includes('8') || item.type.toLowerCase().includes('correct')));
+        (formTypeFilter === 'All' || formTypeFilter === normForm);
     });
 
     return list.sort((a, b) => {
+      if (sortField === 'appliedDate') {
+        const timeA = parseDate(a.appliedDate)?.getTime() || 0;
+        const timeB = parseDate(b.appliedDate)?.getTime() || 0;
+        return sortOrder === 'asc' ? timeA - timeB : timeB - timeA;
+      }
       const valA = String(a[sortField] || '').toLowerCase();
       const valB = String(b[sortField] || '').toLowerCase();
       const comparison = valA.localeCompare(valB);
       return sortOrder === 'asc' ? comparison : -comparison;
-    });
-  }, [data, debouncedSearch, statusFilter, selectedWard, selectedWorker, formTypeFilter, sortField, sortOrder]);
+    });  
+  }, [data, debouncedSearch, statusFilter, selectedWard, selectedWorker, formTypeFilter, dateFilter, rejectFilter, sortField, sortOrder]);
 
   const filteredPendingDms = useMemo(() => {
     const q = pendingSearch.toLowerCase().trim();
@@ -569,17 +618,16 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
   const executeDmSentWrite = useCallback(async (item: RecordItem, markState: boolean) => {
     if (isWritingDmId) return;
     const sentBy = activeIdentity || 'Unassigned';
-    
-    // Save original for rollback
     const originalItem = { ...item };
+    
     setIsWritingDmId(item.id);
     
     // Optimistic UI Update
     setData(prev => prev.map(d => d.id === item.id ? { ...d, dmSent: markState, dmSentBy: markState ? sentBy : undefined, dmSentAt: markState ? 'Just now' : undefined } : d));
-    if (selectedRecordRef.current && selectedRecordRef.current.id === item.id) {
+    if (selectedRecordRef.current?.id === item.id) {
       setSelectedRecord(prev => prev ? { ...prev, dmSent: markState, dmSentBy: markState ? sentBy : undefined, dmSentAt: markState ? 'Just now' : undefined } : prev);
     }
-    if (activePendingDmRef.current && activePendingDmRef.current.id === item.id) {
+    if (activePendingDmRef.current?.id === item.id) {
       setActivePendingDm(prev => prev ? { ...prev, dmSent: markState, dmSentBy: markState ? sentBy : undefined, dmSentAt: markState ? 'Just now' : undefined } : prev);
     }
     setVerifyingDmId(null); 
@@ -604,30 +652,39 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
 
       triggerToast(markState ? `Marked as sent in Sheet` : 'DM status cleared', 'success');
       
-      // Auto advance in pending queue on Desktop
       if (!isMobile && activeTab === 'Pending DMs' && markState) {
         const remaining = filteredPendingDms.filter(d => !d.dmSent && d.id !== item.id);
-        if (remaining.length > 0) setActivePendingDm(remaining[0]);
-        else setActivePendingDm(null);
+        setActivePendingDm(remaining.length > 0 ? remaining[0] : null);
       }
 
-      // 1.5s Verify Fetch
-      setTimeout(async () => { 
-        const freshData = await fetchData(true);
-        if (freshData) {
-          const updatedItem = freshData.find(d => d.id === item.id);
-          if (updatedItem && updatedItem.dmSent !== markState) {
-            // Mismatch rollback
-            setData(prev => prev.map(d => d.id === item.id ? updatedItem : d));
-            if (selectedRecordRef.current?.id === item.id) setSelectedRecord(updatedItem);
-            if (activePendingDmRef.current?.id === item.id) setActivePendingDm(updatedItem);
+      // Memory-safe Verification Polling
+      const verifyTimeouts = [2000, 5000, 10000];
+      const pollVerification = async (attemptIndex: number) => {
+        if (attemptIndex >= verifyTimeouts.length) {
+          const finalCheck = await fetchData(true);
+          const finalItem = finalCheck ? finalCheck.find(d => d.id === item.id) : null;
+          if (finalItem && finalItem.dmSent !== markState) {
+            setData(prev => prev.map(d => d.id === item.id ? finalItem : d));
+            if (selectedRecordRef.current?.id === item.id) setSelectedRecord(finalItem);
+            if (activePendingDmRef.current?.id === item.id) setActivePendingDm(finalItem);
             triggerToast("Sheet did not update, please retry.", 'error');
           }
+          return;
         }
-      }, 1500);
+
+        verifyTimersRef.current[item.id] = setTimeout(async () => {
+          const freshData = await fetchData(true);
+          if (freshData) {
+            const updatedItem = freshData.find(d => d.id === item.id);
+            if (updatedItem && updatedItem.dmSent === markState) return;
+          }
+          pollVerification(attemptIndex + 1);
+        }, verifyTimeouts[attemptIndex]);
+      };
+
+      pollVerification(0);
 
     } catch (err) {
-      // Immediate Network Rollback
       setData(prev => prev.map(d => d.id === item.id ? originalItem : d));
       if (selectedRecordRef.current?.id === item.id) setSelectedRecord(originalItem);
       if (activePendingDmRef.current?.id === item.id) setActivePendingDm(originalItem);
@@ -645,59 +702,98 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
     if (!isValid) { triggerToast('Invalid phone number', 'error'); return; }
 
     const text = encodeURIComponent(getWhatsAppMessageText(item, msgTemplate));
-    if (!item.dmSent) {
-      if (isMobile) setVerifyingDmId(item.id);
-      else setPendingDmConfirm(item);
+    
+    // Desktop confirmation flow (Mobile uses RecordSheet's internal verification prompt)
+    if (!isMobile && !item.dmSent) {
+      setPendingDmConfirm(item);
     }
+    
+    // Sync open to avoid Safari blocking
     window.open(`https://wa.me/91${cleanPhone}?text=${text}`, '_blank');
   }, [activeIdentity, msgTemplate, triggerToast, isMobile]);
 
   const exportCSV = useCallback(() => {
     const headers = ['Ref ID', 'Name', 'Phone', 'Ward', 'Form Type', 'Status', 'Applied Date', 'Assigned Member', 'Remarks', 'Rejection Reason'];
     const escapeCSV = (field: string) => `"${String(field || '').replace(/"/g, '""')}"`;
-    const rows = filteredData.map(d => [escapeCSV(d.refId), escapeCSV(d.name), escapeCSV(d.phone), escapeCSV(d.locality), escapeCSV(d.type), escapeCSV(d.status), escapeCSV(d.appliedDate), escapeCSV(d.worker), escapeCSV(d.remarks), escapeCSV(d.rejectReason)]);
+    const exportData = [...filteredData].sort((a, b) => a.name.localeCompare(b.name, 'en-IN'));
+    const rows = exportData.map(d => [escapeCSV(d.refId), escapeCSV(d.name), escapeCSV(d.phone), escapeCSV(d.locality), escapeCSV(normalizeForm(d.type)), escapeCSV(normalizeStatus(d.status)), escapeCSV(d.appliedDate), escapeCSV(d.worker), escapeCSV(d.remarks), escapeCSV(d.rejectReason)]);
     const csvContent = [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `Voter_Directory_Export_${new Date().toISOString().slice(0, 10)}.csv`;
+    const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a'); 
+    link.href = URL.createObjectURL(blob); 
+    link.download = `Voter_Directory_Export_${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(link); link.click(); document.body.removeChild(link);
   }, [filteredData]);
 
-  const resetFilters = useCallback(() => { setStatusFilter('All'); setFormTypeFilter('All'); setSelectedWard('All'); setSelectedWorker('All'); setSearch(''); }, []);
-  const closeRecord = useCallback(() => { setSelectedRecord(null); setVerifyingDmId(null); }, []);
+  const handleCopyNumbers = useCallback(() => {
+    const nums = Array.from(selectedRows).map(id => data.find(d => d.id === id)).filter(Boolean).map(d => cleanPhoneNumber(d!.phone).cleanPhone).filter(p => p.length >= 10);
+    if (nums.length > 0) { navigator.clipboard.writeText(nums.join(', ')); triggerToast(`Copied ${nums.length} numbers`, 'success'); }
+  }, [selectedRows, data, triggerToast]);
 
+  const exportSelectedCSV = useCallback(() => {
+    const selectedData = data.filter(d => selectedRows.has(d.id));
+    if (selectedData.length === 0) return;
+    const headers = ['Ref ID', 'Name', 'Phone', 'Ward', 'Form Type', 'Status', 'Applied Date', 'Assigned Member', 'Remarks', 'Rejection Reason'];
+    const escapeCSV = (field: string) => `"${String(field || '').replace(/"/g, '""')}"`;
+    const rows = [...selectedData].sort((a, b) => a.name.localeCompare(b.name, 'en-IN')).map(d => [escapeCSV(d.refId), escapeCSV(d.name), escapeCSV(d.phone), escapeCSV(d.locality), escapeCSV(normalizeForm(d.type)), escapeCSV(normalizeStatus(d.status)), escapeCSV(d.appliedDate), escapeCSV(d.worker), escapeCSV(d.remarks), escapeCSV(d.rejectReason)]);
+    const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `Selected_Voters_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link); link.click(); document.body.removeChild(link);
+  }, [selectedRows, data]);
+
+  const resetFilters = useCallback(() => { 
+    setStatusFilter('All'); setFormTypeFilter('All'); setSelectedWard('All'); setSelectedWorker('All'); setDateFilter('All'); setRejectFilter('All'); setSearch(''); setSelectedRows(new Set()); 
+  }, []);
+
+  const closeRecord = useCallback(() => { setSelectedRecord(null); setVerifyingDmId(null); }, []);  
   const firstName = activeIdentity ? activeIdentity.split(' ')[0] : 'Member';
   const showSkeleton = loading && data.length === 0;
+
+  // -- Scroll Tracking & PTR for Mobile --
+  const { scrollY } = useScroll();
+  const headerOpacity = useTransform(scrollY, [0, 60], [0, 1]);
+  const titleY = useTransform(scrollY, [0, 40], [0, -15]);
+  const titleOpacity = useTransform(scrollY, [0, 40], [1, 0]);
+
+  const [ptrActive, setPtrActive] = useState(false);
+  useEffect(() => {
+    if (!isMobile) return;
+    let startY = 0;
+    const onStart = (e: TouchEvent) => { 
+      if (window.scrollY <= 0 && !isModalOpen && !selectedRecord) startY = e.touches[0].clientY; 
+    };
+    const onMove = (e: TouchEvent) => { 
+      if (startY && window.scrollY <= 0 && e.touches[0].clientY - startY > 120) setPtrActive(true); 
+    };
+    const onEnd = () => { 
+      if (ptrActive) { fetchData(); setPtrActive(false); } 
+      startY = 0; 
+    };
+    document.addEventListener('touchstart', onStart, { passive: true });
+    document.addEventListener('touchmove', onMove, { passive: true });
+    document.addEventListener('touchend', onEnd);
+    return () => { document.removeEventListener('touchstart', onStart); document.removeEventListener('touchmove', onMove); document.removeEventListener('touchend', onEnd); };
+  }, [isMobile, ptrActive, fetchData, isModalOpen, selectedRecord]);
 
   /* ======================================================================
      DESKTOP COMPONENTS (.dk-root)
      ====================================================================== */
 
-  const DkSortTh = ({ field, children, className = '' }: { field: SortField; children: React.ReactNode; className?: string }) => (
-    <th className={`dk-sortable ${className}`} onClick={() => handleSort(field)} aria-sort={sortField === field ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}>
-      {children}
-      <ArrowUpDown size={14} className={`dk-sort-icon ${sortField === field ? 'is-active' : ''}`} />
-    </th>
-  );
-
-  const hour = Number(new Intl.DateTimeFormat('en-IN', { hour: 'numeric', hour12: false, timeZone: 'Asia/Kolkata' }).format(new Date())) % 24;
-  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-
   const desktopOverview = (
     <div className="dk-overview">
       <div className="dk-page-header">
-        <h1>{greeting}, <span className="dk-shiny-name">{firstName}</span></h1>
+        <h1>{greetingFor()}, <span className="dk-shiny-name">{firstName}</span></h1>
         <p>{todayLabel()} · Voter ID Team Portal</p>
       </div>
 
       <div className="dk-grid">
-        {/* KPI Row */}
         <div className="dk-col-12 dk-kpi-row">
           {[
             { label: 'Total Applications', value: metrics.total, color: 'var(--dk-ink)', icon: Layers },
             { label: 'Pending Review', value: metrics.pending, color: 'var(--dk-amber)', icon: Clock },
             { label: 'Approved', value: metrics.approved, color: 'var(--dk-emerald)', icon: ShieldCheck },
             { label: 'Rejected', value: metrics.rejected, color: 'var(--dk-red)', icon: UserX },
-          ].map((k, i) => (
+          ].map((k) => (
             <div key={k.label} className="dk-liquid dk-kpi-card" onClick={() => goRecords(k.label.split(' ')[0])}>
               <div className="dk-kpi-top">
                 <span className="dk-eyebrow">{k.label}</span>
@@ -708,7 +804,6 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
           ))}
         </div>
 
-        {/* Main Charts */}
         <div className="dk-col-8 dk-liquid dk-card">
           <div className="dk-card-header">
             <h2>Approval progress</h2>
@@ -759,7 +854,6 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
           </div>
         </div>
 
-        {/* Ward Overview List */}
         <div className="dk-col-6 dk-liquid dk-card">
           <div className="dk-card-header">
             <h2>Ward overview</h2>
@@ -781,7 +875,6 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
           </div>
         </div>
 
-        {/* Recent Activity */}
         <div className="dk-col-6 dk-liquid dk-card">
           <div className="dk-card-header">
             <h2>Recent activity</h2>
@@ -812,23 +905,73 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
         <button className="dk-btn dk-btn-secondary" onClick={exportCSV}><Download size={18} /> Export CSV</button>
       </div>
 
+      {selectedRows.size > 0 && !isMobile && (
+        <div className="dk-liquid dk-toolbar" style={{ background: 'var(--dk-emerald-light)', border: '1px solid var(--dk-emerald)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16, fontWeight: 600, color: 'var(--dk-emerald)' }}><CheckCircle2 size={20} /> {selectedRows.size} records selected</div>
+          <div className="dk-btn-group">
+            <button className="dk-btn dk-btn-primary" onClick={handleCopyNumbers}><Phone size={16} /> Copy Numbers</button>
+            <button className="dk-btn dk-btn-secondary" onClick={exportSelectedCSV}><Download size={16} /> Export Selected</button>
+            <button className="dk-btn dk-btn-secondary" onClick={() => setSelectedRows(new Set())}>Clear Selection</button>
+          </div>
+        </div>
+      )}
+      
       <div className="dk-liquid dk-toolbar">
         <div className="dk-search-box">
-          <Search size={18} />
+          <Search size={18} />          
           <input ref={searchInputRef} type="text" placeholder="Search by name, ID or phone... (Press /)" value={search} onChange={(e) => setSearch(e.target.value)} />
           {search && <button className="dk-clear-btn" onClick={() => setSearch('')}><X size={16}/></button>}
         </div>
-        <div className="dk-filters">
+        <div className="dk-filters" style={{ flex: '1 1 100%', display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
           <div className="dk-seg">
             {['All', 'Form 6', 'Form 8'].map(ft => <button key={ft} className={formTypeFilter === ft ? 'is-active' : ''} onClick={() => setFormTypeFilter(ft)}>{ft}</button>)}
           </div>
           <div className="dk-seg">
             {['All', 'Pending', 'Approved', 'Rejected', 'DM Sent', 'Not Sent'].map(st => <button key={st} className={statusFilter === st ? 'is-active' : ''} onClick={() => setStatusFilter(st)}>{st}</button>)}
           </div>
-          {(selectedWard !== 'All' || selectedWorker !== 'All') && (
-            <button className="dk-btn dk-btn-ghost" onClick={resetFilters}>Clear filters</button>
+          
+          <div className="dk-select-wrap" style={{ marginBottom: 0, minWidth: 140 }}>
+            <select className="dk-select" style={{ height: 36, padding: '0 30px 0 12px' }} value={dateFilter} onChange={(e) => setDateFilter(e.target.value)}>
+              <option value="All">All Dates</option>
+              <option value="Today">Today</option>
+              <option value="Last 7 Days">Last 7 Days</option>
+              <option value="Last 30 Days">Last 30 Days</option>
+            </select>
+            <ChevronDown size={14} className="dk-select-icon" style={{ right: 10 }} />
+          </div>
+
+          <div className="dk-select-wrap" style={{ marginBottom: 0, minWidth: 140 }}>
+            <select className="dk-select" style={{ height: 36, padding: '0 30px 0 12px' }} value={selectedWard} onChange={(e) => setSelectedWard(e.target.value)}>
+              <option value="All">All Wards</option>
+              {metrics.wardSummaries.map(w => <option key={w.name} value={w.name}>{w.name}</option>)}
+            </select>
+            <ChevronDown size={14} className="dk-select-icon" style={{ right: 10 }} />
+          </div>
+
+          <div className="dk-select-wrap" style={{ marginBottom: 0, minWidth: 140 }}>
+            <select className="dk-select" style={{ height: 36, padding: '0 30px 0 12px' }} value={selectedWorker} onChange={(e) => setSelectedWorker(e.target.value)}>
+              <option value="All">All Members</option>
+              {uniqueTeamMembers.map(m => <option key={m} value={m}>{m}</option>)}
+            </select>
+            <ChevronDown size={14} className="dk-select-icon" style={{ right: 10 }} />
+          </div>
+
+          {statusFilter === 'Rejected' && (
+            <div className="dk-select-wrap" style={{ marginBottom: 0, minWidth: 140 }}>
+              <select className="dk-select" style={{ height: 36, padding: '0 30px 0 12px' }} value={rejectFilter} onChange={(e) => setRejectFilter(e.target.value)}>
+                <option value="All">All Reasons</option>
+                {Array.from(new Set<string>(data.filter(d => normalizeStatus(d.status) === 'Rejected' && d.rejectReason !== '—').map(d => d.rejectReason.trim()))).sort().map((r: string) => (
+                  <option key={r} value={r}>{r.length > 25 ? r.slice(0, 25) + '...' : r}</option>
+                ))}              
+              </select>
+              <ChevronDown size={14} className="dk-select-icon" style={{ right: 10 }} />
+            </div>
           )}
-        </div>
+
+          {(selectedWard !== 'All' || selectedWorker !== 'All' || dateFilter !== 'All' || rejectFilter !== 'All' || statusFilter !== 'All' || formTypeFilter !== 'All') && (
+            <button className="dk-btn dk-btn-ghost" onClick={resetFilters}>Clear all</button>
+          )}
+        </div>      
       </div>
 
       {filteredData.length === 0 && !loading ? (
@@ -843,22 +986,26 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
           <table className="dk-table">
             <thead>
               <tr>
-                <DkSortTh field="name">Applicant</DkSortTh>
-                <DkSortTh field="refId">Ref ID & Date</DkSortTh>
-                <DkSortTh field="locality">Ward</DkSortTh>
-                <DkSortTh field="status">Status</DkSortTh>
+                <th style={{ width: 40, textAlign: 'center' }}><input type="checkbox" style={{ width: 16, height: 16, cursor: 'pointer' }} checked={filteredData.length > 0 && selectedRows.size === filteredData.length} onChange={(e) => setSelectedRows(e.target.checked ? new Set(filteredData.map(d => d.id)) : new Set())} /></th>
+                <DkSortTh field="name" currentSort={sortField} currentOrder={sortOrder} onSort={handleSort}>Applicant</DkSortTh>
+                <DkSortTh field="refId" currentSort={sortField} currentOrder={sortOrder} onSort={handleSort}>Ref ID & Date</DkSortTh>                
+                <DkSortTh field="locality" currentSort={sortField} currentOrder={sortOrder} onSort={handleSort}>Ward</DkSortTh>
+                <DkSortTh field="status" currentSort={sortField} currentOrder={sortOrder} onSort={handleSort}>Status</DkSortTh>
                 <th>DM</th>
                 <th>Phone</th>
-                <DkSortTh field="worker">Member</DkSortTh>
+                <DkSortTh field="worker" currentSort={sortField} currentOrder={sortOrder} onSort={handleSort}>Member</DkSortTh>
                 <th></th>
               </tr>
             </thead>
             <tbody>
-              {filteredData.slice(0, visibleCount).map((item, i) => (
-                <tr key={item.id} className={selectedRecord?.id === item.id ? 'is-selected' : ''} onClick={() => setSelectedRecord(item)}>
+              {filteredData.slice(0, visibleCount).map((item) => (
+                <tr key={item.id} className={selectedRecord?.id === item.id || selectedRows.has(item.id) ? 'is-selected' : ''} onClick={() => setSelectedRecord(item)}>
+                  <td onClick={(e) => e.stopPropagation()} style={{ textAlign: 'center', borderRight: '1px solid var(--dk-border)' }}>
+                    <input type="checkbox" style={{ width: 16, height: 16, cursor: 'pointer' }} checked={selectedRows.has(item.id)} onChange={(e) => { const newSet = new Set(selectedRows); if (e.target.checked) newSet.add(item.id); else newSet.delete(item.id); setSelectedRows(newSet); }} />
+                  </td>
                   <td className="dk-sticky-col">
                     <div className="dk-cell-name">
-                      {item.name}
+                      {item.name}                      
                       {item.isDuplicate && <span className="dk-badge dk-badge-warn">Dup</span>}
                       {item.doNotContact && <span className="dk-badge dk-badge-bad">DNC</span>}
                     </div>
@@ -907,7 +1054,6 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
          </div>
       ) : (
         <div className="dk-split-view dk-3-pane">
-          {/* Left Pane (Ward Filters) */}
           <div className="dk-split-left dk-liquid dk-pane-filters">
             <div className="dk-split-header">
               <h3>Filters</h3>
@@ -929,11 +1075,10 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
             </div>
           </div>
 
-          {/* Middle Pane (Applicant List) */}
           <div className="dk-split-left dk-liquid dk-pane-list">
             <div className="dk-split-header" style={{flexDirection: 'column', alignItems: 'stretch', gap: 12}}>
               <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-                <h3>Queue</h3>
+                <h3>Queue</h3>                
                 <span className="dk-badge dk-badge-warn">{filteredPendingDms.length} pending</span>
               </div>
               <div className="dk-search-box" style={{maxWidth: '100%'}}>
@@ -959,7 +1104,6 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
             </div>
           </div>
           
-          {/* Right Pane (Preview) */}
           <div className="dk-split-right dk-pane-preview">
             {activePendingDm ? (
               <div key={activePendingDm.id} className="dk-liquid dk-preview-card">
@@ -1040,50 +1184,80 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
       <div className="dk-page-header dk-flex-between">
         <div>
           <h1>Analytics</h1>
-          <p>Team workload and ward progress</p>
+          <p>Team workload, rejections, and aging reports</p>
         </div>
         <button className="dk-btn dk-btn-secondary" onClick={() => window.print()}><Printer size={18} /> Print report</button>
       </div>
 
       <div className="dk-grid">
-        <div className="dk-col-6 dk-liquid dk-card">
+        <div className="dk-col-4 dk-liquid dk-card">
           <div className="dk-card-header">
-            <h2>Team workload</h2>
+            <h2>Pending aging</h2>
           </div>
           <div className="dk-list-bars">
-            {metrics.teamWorkload.length === 0 && <p className="dk-muted-text">No assigned records yet.</p>}
-            {metrics.teamWorkload.map(([member, count]) => {
-              const p = Math.round((count / (metrics.total || 1)) * 100);
-              return (
-                <div key={member} className="dk-bar-row">
-                  <div className="dk-bar-labels">
-                    <DkMemberBadge name={member} />
-                    <span className="dk-bar-val">{count} <span className="dk-muted-text">({p}%)</span></span>
-                  </div>
-                  <div className="dk-progress"><div className="dk-progress-fill" style={{ width: `${p}%`, background: 'var(--dk-primary)' }} /></div>
-                </div>
-              );
-            })}
+            <div className="dk-bar-row" onClick={() => goRecords('Pending')}>
+              <div className="dk-bar-labels"><span>0-3 days</span><span className="dk-bar-val">{metrics.aging['0-3']}</span></div>
+              <div className="dk-progress"><div className="dk-progress-fill" style={{ width: `${pct(metrics.aging['0-3'])}%`, background: 'var(--dk-emerald)' }} /></div>
+            </div>
+            <div className="dk-bar-row" onClick={() => goRecords('Pending')}>
+              <div className="dk-bar-labels"><span>4-7 days</span><span className="dk-bar-val">{metrics.aging['4-7']}</span></div>
+              <div className="dk-progress"><div className="dk-progress-fill" style={{ width: `${pct(metrics.aging['4-7'])}%`, background: 'var(--dk-amber)' }} /></div>
+            </div>
+            <div className="dk-bar-row" onClick={() => goRecords('Pending')}>
+              <div className="dk-bar-labels"><span style={{color: 'var(--dk-red)', fontWeight: 600}}>8+ days</span><span className="dk-bar-val" style={{color: 'var(--dk-red)'}}>{metrics.aging['8+']}</span></div>
+              <div className="dk-progress"><div className="dk-progress-fill" style={{ width: `${pct(metrics.aging['8+'])}%`, background: 'var(--dk-red)' }} /></div>
+            </div>
+            {metrics.aging.unknown > 0 && (
+              <div style={{ fontSize: 12, color: 'var(--dk-ink-muted)', marginTop: 8, paddingLeft: 4 }}>
+                Unknown date: {metrics.aging.unknown}
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="dk-col-8 dk-liquid dk-card">
+          <div className="dk-card-header">
+            <h2>Rejection reasons</h2>
+          </div>
+          <div className="dk-list-bars" style={{ maxHeight: 220, overflowY: 'auto', paddingRight: 8 }}>
+            {metrics.rejectBreakdown.length === 0 && <p className="dk-muted-text">No rejected applications found.</p>}
+            {metrics.rejectBreakdown.map(([reason, count]) => (
+              <div key={reason} className="dk-bar-row" onClick={() => goRecords('Rejected', 'All', 'All', reason)}>
+                <div className="dk-bar-labels"><span className="dk-bar-title">{reason}</span><span className="dk-bar-val">{count}</span></div>
+                <div className="dk-progress"><div className="dk-progress-fill" style={{ width: `${metrics.rejected > 0 ? (count / metrics.rejected) * 100 : 0}%`, background: 'var(--dk-red)' }} /></div>
+              </div>
+            ))}
           </div>
         </div>
 
-        <div className="dk-col-6 dk-liquid dk-card">
+        <div className="dk-col-12 dk-liquid dk-card">
           <div className="dk-card-header">
-            <h2>Pending by ward</h2>
+            <h2>Team performance report</h2>
           </div>
-          <div className="dk-list-bars">
-            {metrics.wardSummaries.map(w => {
-              const p = w.total > 0 ? Math.round((w.pending / w.total) * 100) : 0;
-              return (
-                <div key={w.name} className="dk-bar-row">
-                  <div className="dk-bar-labels">
-                    <span className="dk-bar-title">{w.name}</span>
-                    <span className="dk-bar-val">{w.pending} pending <span className="dk-muted-text">of {w.total}</span></span>
-                  </div>
-                  <div className="dk-progress"><div className="dk-progress-fill" style={{ width: `${p}%`, background: 'var(--dk-amber)' }} /></div>
-                </div>
-              );
-            })}
+          <div style={{ overflowX: 'auto', margin: '-12px' }}>
+            <table className="dk-table dk-static-head">
+              <thead>                
+                <tr>
+                  <th style={{ background: 'transparent' }}>Member</th>
+                  <th style={{ background: 'transparent', textAlign: 'center' }}>Total handled</th>
+                  <th style={{ background: 'transparent', textAlign: 'center' }}>Approved</th>
+                  <th style={{ background: 'transparent', textAlign: 'center' }}>Rejected</th>
+                  <th style={{ background: 'transparent', textAlign: 'center' }}>Pending</th>
+                  <th style={{ background: 'transparent', textAlign: 'center' }}>DMs Sent</th>
+                </tr>
+              </thead>
+              <tbody>
+                {metrics.memberReport.map(([member, stats]) => (
+                  <tr key={member}>
+                    <td><DkMemberBadge name={member} /></td>
+                    <td onClick={() => goRecords('All', 'All', member)} className="dk-mono center" style={{ cursor: 'pointer', color: 'var(--dk-emerald)', textDecoration: 'underline' }}>{stats.total}</td>
+                    <td onClick={() => goRecords('Approved', 'All', member)} className="dk-mono center" style={{ cursor: 'pointer' }}>{stats.approved}</td>
+                    <td onClick={() => goRecords('Rejected', 'All', member)} className="dk-mono center" style={{ cursor: 'pointer' }}>{stats.rejected}</td>
+                    <td onClick={() => goRecords('Pending', 'All', member)} className="dk-mono center" style={{ cursor: 'pointer' }}>{stats.pending}</td>
+                    <td className="dk-mono center">{stats.dmSent}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -1112,7 +1286,7 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
                 </div>
                 <div className="dk-info-box">
                   <small>Form</small>
-                  <b>{/6|new/i.test(selectedRecord.type) ? 'Form 6' : /8|correct/i.test(selectedRecord.type) ? 'Form 8' : selectedRecord.type}</b>
+                  <b>{normalizeForm(selectedRecord.type)}</b>
                 </div>
                 <div className="dk-info-box">
                   <small>Applied</small>
@@ -1180,7 +1354,25 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
     </AnimatePresence>
   );
 
-  const renderDesktopTab = () => {
+const renderDesktopTab = () => {
+    if (activeTab === 'KISMATPUR VOTES') {
+      return (
+        <VoterRollSection
+          title="KISMATPUR VOTES"
+          subtitle="Kismatpur Electoral Roll · Parts 97 to 122"
+          dataUrl="/data/kismatpur-votes.json"
+        />
+      );
+    }
+    if (activeTab === 'DRAFT LIST 2026') {
+      return (
+        <VoterRollSection
+          title="DRAFT LIST 2026"
+          subtitle="Draft Electoral Roll 2026 · Parts 97 to 122"
+          dataUrl="/data/draft-list-2026.json"
+        />
+      );
+    }
     if (showSkeleton) {
       return (
         <div className="dk-grid">
@@ -1195,21 +1387,16 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
     if (activeTab === 'Pending DMs') return desktopPending;
     return desktopAnalytics;
   };
-
   /* ======================================================================
      RENDER
      ====================================================================== */
 
   return (
     <div className="app">
-      <GlassDefs />
-      <div className="ambient" aria-hidden="true">
+      <div className="ambient" aria-hidden="true">        
         {!isMobile && (
           <div style={{
-            position: 'absolute',
-            inset: 0,
-            opacity: 0.04,
-            pointerEvents: 'none',
+            position: 'absolute', inset: 0, opacity: 0.04, pointerEvents: 'none',
             backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`
           }} />
         )}
@@ -1233,16 +1420,16 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
             <div className="id-list">
               <div className="id-group">Site owners</div>
               {[{ name: 'Shaik Rafeeq Sahab', role: 'AIMIM' }, { name: 'Mohtashim Sahab', role: 'Owner' }, { name: 'Tafeem', role: 'Maintainer' }].map(owner => (
-                <button key={owner.name} onPointerDown={() => handleSelectIdentity(owner.name)} className={`btn id-btn${activeIdentity === owner.name ? ' is-active' : ''}`}>
+                <button key={owner.name} onClick={() => handleSelectIdentity(owner.name)} className={`btn id-btn${activeIdentity === owner.name ? ' is-active' : ''}`}>
                   <span>{owner.name}</span><span className="role-tag">{owner.role}</span>
                 </button>
               ))}
               <div className="id-group" style={{ marginTop: 10 }}>Team</div>
               {uniqueTeamMembers.filter(m => !['Shaik Rafeeq Sahab', 'Mohtashim Sahab', 'Tafeem'].includes(m)).map(member => (
-                <button key={member} onPointerDown={() => handleSelectIdentity(member)} className={`btn id-btn btn-start${activeIdentity === member ? ' is-active' : ''}`}>{member}</button>
+                <button key={member} onClick={() => handleSelectIdentity(member)} className={`btn id-btn btn-start${activeIdentity === member ? ' is-active' : ''}`}>{member}</button>
               ))}
             </div>
-            {activeIdentity && <button onPointerDown={() => setShowIdentityPicker(false)} className="btn btn-block" style={{ marginTop: 22 }}>Cancel</button>}
+            {activeIdentity && <button onClick={() => setShowIdentityPicker(false)} className="btn btn-block" style={{ marginTop: 22 }}>Cancel</button>}
           </Overlay>
         )}
       </AnimatePresence>
@@ -1253,8 +1440,8 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
             <h3 className="dialog-title">Confirm sent</h3>
             <p className="dialog-sub">Did you successfully send the WhatsApp message to <strong style={{ color: 'var(--ink)' }}>{pendingDmConfirm.name}</strong>?</p>
             <div className="dialog-actions">
-              <button onPointerDown={() => setPendingDmConfirm(null)} className="dk-btn dk-btn-secondary" disabled={isWritingDmId === pendingDmConfirm.id}>Cancel</button>
-              <button onPointerDown={() => executeDmSentWrite(pendingDmConfirm, true)} className="dk-btn dk-btn-primary" disabled={isWritingDmId === pendingDmConfirm.id}>
+              <button onClick={() => setPendingDmConfirm(null)} className="dk-btn dk-btn-secondary" disabled={isWritingDmId === pendingDmConfirm.id}>Cancel</button>
+              <button onClick={() => executeDmSentWrite(pendingDmConfirm, true)} className="dk-btn dk-btn-primary" disabled={isWritingDmId === pendingDmConfirm.id}>
                 {isWritingDmId === pendingDmConfirm.id ? <Loader2 size={18} className="animate-spin"/> : 'Mark sent'}
               </button>
             </div>
@@ -1262,61 +1449,37 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
         )}
       </AnimatePresence>
 
-      {/* Info Modals (Support, Terms, Privacy) */}
       <AnimatePresence>
         {infoModal && !isMobile && (
           <Overlay variant="center" z={9000} label="Info Modal" onClose={() => setInfoModal(null)}>
             <div className="dk-modal-header dk-flex-between" style={{marginBottom: 20}}>
-              <h2 style={{fontSize: 22}}>
-                {infoModal === 'terms' && 'Terms of Use'}
-                {infoModal === 'privacy' && 'Privacy Policy'}
-                {infoModal === 'support' && 'Support'}
-              </h2>
+              <h2 style={{fontSize: 22}}>{INFO_CONTENT[infoModal].title}</h2>
               <button className="dk-icon-btn" onClick={() => setInfoModal(null)}><X size={20}/></button>
             </div>
             <div className="dk-modal-body" style={{maxHeight: '60vh', overflowY: 'auto'}}>
               {infoModal === 'support' && (
                 <>
-                  <p style={{marginBottom: 16}}>Need help with access or the portal? Contact the maintainer.</p>
+                  <p style={{marginBottom: 16}}>{INFO_CONTENT.support.intro}</p>
                   <div className="dk-info-box" style={{marginBottom: 24}}>
-                    <p><strong>Name:</strong> Tafeem (Maintainer)</p>
-                    <p><strong>Phone:</strong> 7673930465</p>
-                    <p><strong>Email:</strong> esrarabdultafeem@gmail.com</p>
+                    <p><strong>Name:</strong> {INFO_CONTENT.support.contact.name}</p>
+                    <p><strong>Phone:</strong> {INFO_CONTENT.support.contact.phone}</p>
+                    <p><strong>Email:</strong> {INFO_CONTENT.support.contact.email}</p>
                   </div>
                   <div className="dk-btn-group" style={{flexDirection: 'column', gap: 12}}>
-                    <a href="tel:+917673930465" className="dk-btn dk-btn-secondary dk-w-full"><Phone size={18} /> Call Tafeem</a>
-                    <a href="https://wa.me/917673930465?text=Assalamu%20Alaikum%20Tafeem%2C%20I%20need%20help%20with%20the%20AIMIM%20Bandlaguda%20Jagir%20Team%20Portal." target="_blank" rel="noopener noreferrer" className="dk-btn dk-btn-primary dk-w-full"><MessageCircle size={18} /> WhatsApp</a>
-                    <a href="mailto:esrarabdultafeem@gmail.com?subject=Team%20Portal%20Support" className="dk-btn dk-btn-secondary dk-w-full"><Mail size={18} /> Email</a>
+                    <a href={`tel:+91${INFO_CONTENT.support.contact.phone}`} className="dk-btn dk-btn-secondary dk-w-full"><Phone size={18} /> Call {INFO_CONTENT.support.contact.name.split(' ')[0]}</a>
+                    <a href={INFO_CONTENT.support.waLink} target="_blank" rel="noopener noreferrer" className="dk-btn dk-btn-primary dk-w-full"><MessageCircle size={18} /> WhatsApp</a>
+                    <a href={`mailto:${INFO_CONTENT.support.contact.email}?subject=Team%20Portal%20Support`} className="dk-btn dk-btn-secondary dk-w-full"><Mail size={18} /> Email</a>
                   </div>
-                  <p className="dk-muted-text" style={{marginTop: 16}}>Passkeys are never shared over email.</p>
+                  <p className="dk-muted-text" style={{marginTop: 16}}>{INFO_CONTENT.support.note}</p>
                 </>
               )}
-              {infoModal === 'terms' && (
+              {(infoModal === 'terms' || infoModal === 'privacy') && (
                 <div style={{display: 'flex', flexDirection: 'column', gap: 16}}>
-                  <p>AIMIM Team Portal, DEV 121 Bandlaguda Jagir. Under Shaik Rafeeq Sahab. Led by Mohtashim Sahab. Maintained by Tafeem.</p>
-                  <div><h4>1. Authorised use only</h4><p>This portal is for authorised AIMIM Bandlaguda Jagir team members managing Voter ID application follow-ups. Do not use it for any other purpose.</p></div>
-                  <div><h4>2. Keep your passkey private</h4><p>Your executive passkey is personal to your team. Do not share it, post it, or let anyone outside the team use it. Log out on shared devices.</p></div>
-                  <div><h4>3. Handle applicant data responsibly</h4><p>Applicant names, phone numbers, ward details and application status must only be used to help the applicant with their Voter ID process. Do not copy, export, forward or screenshot this data for any other reason.</p></div>
-                  <div><h4>4. Messaging rules</h4><p>WhatsApp messages sent through the portal must be respectful and limited to application updates. Never message anyone marked "Do Not Contact". Mark a DM as sent only after you actually sent it.</p></div>
-                  <div><h4>5. Accuracy</h4><p>Select your own name when you choose your identity so that DM activity is recorded correctly. Do not mark records on behalf of someone else.</p></div>
-                  <div><h4>6. Activity is recorded</h4><p>Actions such as who marked a DM as sent and when are saved in the shared sheet for team coordination and accountability.</p></div>
-                  <div><h4>7. Access and changes</h4><p>Access can be removed or the passkey changed at any time by the leadership or maintainer. These terms may be updated, and continued use means you accept the latest version.</p></div>
-                  <div><h4>8. No guarantees</h4><p>The portal syncs from a Google Sheet and may be delayed or briefly unavailable. Always confirm important details directly with the applicant or the official Voter ID portal.</p></div>
-                  <p className="dk-muted-text">Last updated: October 2026<br/><button className="dk-link-btn" onClick={() => setInfoModal('support')}>Need help? Contact support</button></p>
-                </div>
-              )}
-              {infoModal === 'privacy' && (
-                <div style={{display: 'flex', flexDirection: 'column', gap: 16}}>
-                  <p>How the AIMIM Bandlaguda Jagir Team Portal handles information.</p>
-                  <div><h4>1. What we handle</h4><p>Voter ID application details entered by the team: applicant name, phone number, ward, form type (Form 6 / Form 8), status, application reference, assigned member, remarks and DM status.</p></div>
-                  <div><h4>2. Where it is stored</h4><p>Data is stored in the team's Google Sheet and read by the portal over a secured link. The portal does not run its own separate database.</p></div>
-                  <div><h4>3. On your device</h4><p>Your passkey is kept only in your browser session and is cleared when you log out or close the tab. Your selected team member name is remembered on your device so you do not have to choose it every time. No advertising or tracking cookies are used, and the site is hidden from search engines.</p></div>
-                  <div><h4>4. How it is used</h4><p>Only to track applications, show progress, and contact applicants about their Voter ID status through WhatsApp or phone. Phone numbers are partly masked in the records table.</p></div>
-                  <div><h4>5. Sharing</h4><p>We do not sell or share applicant data with any third party. Messages sent through WhatsApp are handled by WhatsApp under its own policy.</p></div>
-                  <div><h4>6. Access control</h4><p>Only team members with the executive passkey can view data. Applicants marked "Do Not Contact" are never messaged from the portal.</p></div>
-                  <div><h4>7. Your rights</h4><p>An applicant can ask the team at any time to correct or remove their details, or to stop contacting them. Contact support for this.</p></div>
-                  <div><h4>8. Questions</h4><p>Reach the maintainer through the Support link: Tafeem, 7673930465, esrarabdultafeem@gmail.com.</p></div>
-                  <p className="dk-muted-text">Last updated: October 2026<br/><button className="dk-link-btn" onClick={() => setInfoModal('support')}>Need help? Contact support</button></p>
+                  <p>{INFO_CONTENT[infoModal].intro}</p>
+                  {INFO_CONTENT[infoModal].sections?.map((sec, idx) => (
+                    <div key={idx}><h4>{sec.h}</h4><p>{sec.p}</p></div>
+                  ))}
+                  <p className="dk-muted-text">Last updated: {INFO_CONTENT[infoModal].lastUpdated}<br/><button className="dk-link-btn" onClick={() => setInfoModal('support')}>Need help? Contact support</button></p>
                 </div>
               )}
             </div>
@@ -1324,288 +1487,331 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
         )}
       </AnimatePresence>
 
-      {/* ---------------- PHONE SHELL (UNTOUCHED) ---------------- */}
+      {/* ---------------- PHONE SHELL (UPGRADED LIQUID GLASS) ---------------- */}
       {isMobile ? (
         <>
           <AnimatePresence>
             {selectedRecord && (
-              <Overlay variant="sheet" z={2500} label="Record details" onClose={closeRecord}>
-                <div className="detail-head">
-                  <div style={{ minWidth: 0 }}>
-                    <StatusPill status={selectedRecord.status} />
-                    <h3>{selectedRecord.name}</h3>
-                    <p className="ref font-mono">{selectedRecord.refId}</p>
-                  </div>
-                  <button onClick={closeRecord} className="icon-btn" aria-label="Close"><X size={20} /></button>
-                </div>
-
-                <div className="info-grid">
-                  <div className="info"><small>Ward</small><b>{selectedRecord.locality}</b></div>
-                  <div className="info"><small>Form</small><b>{/6|new/i.test(selectedRecord.type) ? 'Form 6' : /8|correct/i.test(selectedRecord.type) ? 'Form 8' : selectedRecord.type}</b></div>
-                  <div className="info"><small>Applied</small><b>{selectedRecord.appliedDate}</b></div>
-                  <div className="info"><small>Member</small><b>{selectedRecord.worker}</b></div>
-                  {selectedRecord.dmSent && <div className="info wide"><small>DM sent</small><b>{selectedRecord.dmSentBy || '—'}{selectedRecord.dmSentAt ? ` · ${selectedRecord.dmSentAt}` : ''}</b></div>}
-                  {isRejected(selectedRecord.status) && selectedRecord.rejectReason !== '—' && <div className="info wide"><small>Rejection reason</small><b>{selectedRecord.rejectReason}</b></div>}
-                  {selectedRecord.remarks !== '—' && <div className="info wide"><small>Remarks</small><b>{selectedRecord.remarks}</b></div>}
-                </div>
-
-                <label className="label-sm" htmlFor="tpl">Communication template</label>
-                <div className="select">
-                  <select id="tpl" value={msgTemplate} onChange={(e) => setMsgTemplate(e.target.value)}>
-                    <option value="auto">Auto-Detect Status</option>
-                    <option value="approved">Approval Announcement</option>
-                    <option value="rejected">Correction Request</option>
-                    <option value="pending">Review Underway Update</option>
-                  </select>
-                  <ChevronDown size={20} />
-                </div>
-
-                <div className="preview">
-                  <span className="eyebrow">Message preview</span>
-                  <p>{getWhatsAppMessageText(selectedRecord, msgTemplate)}</p>
-                </div>
-
-                <button onClick={() => executeDmSentWrite(selectedRecord, !selectedRecord.dmSent)} className={`btn btn-block ${selectedRecord.dmSent ? '' : 'btn-primary'}`} style={{ marginBottom: 14 }}>
-                  {selectedRecord.dmSent ? 'Undo DM Sent status' : 'Mark as sent manually'}
-                </button>
-
-                {verifyingDmId === selectedRecord.id ? (
-                  <div className="verify">
-                    <p>Did you send it?</p>
-                    <div className="two">
-                      <button onClick={() => executeDmSentWrite(selectedRecord, true)} className="btn btn-primary">Yes, sent</button>
-                      <button onClick={() => setVerifyingDmId(null)} className="btn">Cancel</button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="two">
-                    <button onClick={() => triggerWhatsAppFlow(selectedRecord)} disabled={!cleanPhoneNumber(selectedRecord.phone).isValid || selectedRecord.doNotContact} className="btn"><MessageCircle size={19} /> WhatsApp</button>
-                    <a href={(!cleanPhoneNumber(selectedRecord.phone).isValid || selectedRecord.doNotContact) ? '#' : `tel:+91${cleanPhoneNumber(selectedRecord.phone).cleanPhone}`} className={`btn${(!cleanPhoneNumber(selectedRecord.phone).isValid || selectedRecord.doNotContact) ? ' is-disabled' : ''}`}><Phone size={19} /> Call</a>
-                  </div>
-                )}
-              </Overlay>
+              <RecordSheet 
+                item={selectedRecord} 
+                onClose={closeRecord} 
+                onMarkSent={executeDmSentWrite} 
+                isWritingDmId={isWritingDmId} 
+              />
             )}
           </AnimatePresence>
 
-          <header className="m-header">
+          <GlassSurface as="header" variant="bar" className="m-header">
+            <motion.div style={{ opacity: headerOpacity, position: 'absolute', inset: 0, background: 'rgba(255,255,255,0.7)', backdropFilter: 'blur(16px)' }} />
             <div className="m-header-in">
               <div className="brand">
                 <div className="brand-mark"><img src="/images.jpg" alt="Logo" /></div>
                 <div className="brand-text"><b>Bandlaguda Jagir</b><span>Under Shaik Rafeeq Sahab</span></div>
               </div>
               <div className="btns">
-                <button className="icon-btn" aria-label="Refresh" onClick={() => fetchData()}><RefreshCw size={18} className={loading ? 'animate-spin' : ''} /></button>
-                <button className="icon-btn" aria-label="Account" onClick={() => setShowUserMenu(true)}><UserCheck size={18} /></button>
+                <button className="icon-btn" onClick={() => fetchData()}><RefreshCw size={18} className={loading ? 'animate-spin' : ''} /></button>
+                <button className="icon-btn" onClick={() => setShowUserMenu(true)}><UserCheck size={18} /></button>
               </div>
             </div>
-            {syncError && <button className="sync-pill is-error" style={{ marginTop: 8 }} onClick={() => fetchData()}><i /> {syncError}</button>}
-          </header>
+          </GlassSurface>
 
-          <main className="m-main" key={activeTab}>
-            {showSkeleton ? (
-              <div className="m-stack"><div className="skeleton" style={{ minHeight: 220 }} /><div className="skeleton" /><div className="skeleton" /></div>
-            ) : activeTab === 'Overview' ? (
-              <div className="m-stack">
-                <div className="m-greet reveal">
-                  <p className="eyebrow">{todayLabel()}</p>
-                  <h1 className="m-title">{greetingFor()},<br />{firstName}.</h1>
-                  <p className="m-sub">Here is the latest portal summary.</p>
-                </div>
-                <section className="glass lens m-card reveal" style={stagger(1)}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
-                    <p className="eyebrow eyebrow-ok">Constituency total</p>
-                    <Ring value={metrics.approvalRate} size={64} stroke={7} />
-                  </div>
-                  <h2 className="m-total"><AnimatedNumber value={metrics.total} /><small>applications</small></h2>
-                  <div className="meter-row"><span>DMs sent</span><b>{metrics.dmSent} of {metrics.total}</b></div>
-                  <div className="bar"><div className="bar-fill" style={{ width: `${pct(metrics.dmSent)}%` }} /></div>
-                </section>
-                <div className="m-tiles">
-                  {[
-                    { label: 'Approved', value: metrics.approved, dot: 'ok', status: 'Approved' },
-                    { label: 'Pending', value: metrics.pending, dot: 'warn', status: 'Pending' },
-                    { label: 'Rejected', value: metrics.rejected, dot: 'bad', status: 'Rejected' },
-                  ].map((k, i) => (
-                    <button key={k.label} className="glass m-tile reveal" style={stagger(2 + i)} onClick={() => goRecords(k.status)}>
-                      <span className="label"><i className={`dot ${k.dot}`} /> {k.label}</span>
-                      <span className="value num">{k.value}</span>
-                    </button>
-                  ))}
-                </div>
-                <div className="m-duo">
-                  <div className="glass m-card reveal" style={stagger(5)}>
-                    <p className="eyebrow">Added today</p>
-                    <p className="big num">{metrics.today}</p>
-                  </div>
-                  <button className={`glass m-card reveal${metrics.pendingDms.length !== 0 ? ' is-alert' : ''}`} style={{ ...stagger(6), textAlign: 'left', border: 0 }} onClick={() => handleTabChange('Pending DMs')}>
-                    <p className="eyebrow" style={{ color: metrics.pendingDms.length !== 0 ? 'var(--bad)' : undefined }}>Action req.</p>
-                    <p className="big num">{metrics.pendingDms.length}</p>
-                    <span className="link">Review →</span>
-                  </button>
-                </div>
-                <section className="glass m-card reveal" style={stagger(7)}>
-                  <div className="card-head" style={{ marginBottom: 16 }}><h2 style={{ fontSize: 22 }}>Wards</h2></div>
-                  <div className="m-wards">
-                    {metrics.wardSummaries.map(w => {
-                      const ratio = Math.log(w.total + 1) / Math.log(metrics.maxWardTotal + 1);
-                      const selected = selectedWard.toLowerCase() === w.name.toLowerCase();
-                      return (
-                        <button key={w.name} className={`heat${selected ? ' is-selected' : ''}`} style={heatStyle(ratio)} onClick={() => goRecords('All', selected ? 'All' : w.name)}>
-                          <span className="name">{w.name}</span>
-                          <span>
-                            <span className="count num" style={{ display: 'block' }}>{w.total}</span>
-                            <span className="sub">{w.pending} pending</span>
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </section>
-              </div>
-            ) : activeTab === 'Records' ? (
-              <>
-                <div className="m-greet reveal" style={{ padding: '0 24px 8px' }}>
-                  <h1 className="m-title">Records</h1>
-                  <p className="m-sub">{filteredData.length} of {metrics.total} applications</p>
-                </div>
-                <div className="m-search">
-                  <div className="field"><Search size={20} /><input type="search" placeholder="Search name, ID or phone..." value={search} onChange={(e) => setSearch(e.target.value)} /></div>
-                  <div className="seg" role="group" aria-label="Status">
-                    {['All', 'Pending', 'Approved', 'Rejected', 'DM Sent', 'Not Sent'].map(st => <button key={st} aria-pressed={statusFilter === st} onClick={() => setStatusFilter(st)}>{st}</button>)}
-                  </div>
-                  {selectedWard !== 'All' && (
-                    <div style={{ marginTop: 12 }}><span className="chip">Ward: {selectedWard}<button aria-label="Clear ward filter" onClick={() => setSelectedWard('All')}><X size={14} /></button></span></div>
-                  )}
-                </div>
+          <main className="m-main">
+            {ptrActive && <div style={{ position: 'absolute', top: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 50 }}><GlassSurface variant="chip" className="lg-scrim" style={{ padding: '8px 16px', display: 'flex', alignItems: 'center', gap: 8 }}><Loader2 size={16} className="animate-spin text-emerald-600" /> <span style={{ fontWeight: 800, fontSize: 13 }}>Syncing</span></GlassSurface></div>}
 
-                {filteredData.length === 0 && !loading ? (
-                  <div className="empty reveal">
-                    <div className="orb"><SearchX size={36} color="rgba(20,22,31,0.55)" /></div>
-                    <h3>No records found</h3>
-                    <button onClick={resetFilters} className="btn" style={{ marginTop: 14 }}>Clear filters</button>
-                  </div>
-                ) : (
-                  <div className="glass m-list reveal" style={stagger(1)}>
-                    {filteredData.slice(0, visibleCount).map(item => (
-                      <div key={item.id} className="m-row" onClick={() => setSelectedRecord(item)}>
-                        <Avatar name={item.worker} size={48} />
-                        <div className="body"><h4>{item.name}</h4><small className="font-mono">{formatRef(item.refId)}</small></div>
-                        <div className="end"><StatusPill status={item.status} />{item.dmSent && <span className="sent">✓ Sent</span>}</div>
-                      </div>
+            <AnimatePresence mode="wait">
+              {showSkeleton ? (
+                <motion.div key="skeleton" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="m-stack"><div className="skeleton" style={{ minHeight: 220 }} /><div className="skeleton" /><div className="skeleton" /></motion.div>
+              ) : activeTab === 'Overview' ? (
+                <motion.div key="overview" initial={{ opacity: 0, y: 10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={springTransition} className="m-stack">
+                  <motion.div style={{ y: titleY, opacity: titleOpacity }} className="m-greet">
+                    <p className="eyebrow">{todayLabel()}</p>
+                    <h1 className="m-title">{greetingFor()},<br/>{firstName}.</h1>
+                  </motion.div>
+                  
+                  <GlassSurface variant="card" className="m-card reveal">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                       <p className="eyebrow text-emerald-600">Constituency total</p>
+                       <Ring value={metrics.approvalRate} size={64} stroke={7} />
+                    </div>
+                    <h2 className="m-total"><AnimatedNumber value={metrics.total} /> <small>apps</small></h2>
+                    <div className="meter-row" style={{ marginTop: '8px' }}><span>DMs sent</span><b>{metrics.dmSent} of {metrics.total}</b></div>
+                    <div className="bar" style={{ background: 'rgba(15,23,42,0.1)' }}><div className="bar-fill" style={{ width: `${pct(metrics.dmSent)}%`, background: '#0f7a56' }} /></div>
+                  </GlassSurface>
+                  
+                  <div className="m-tiles">
+                    {[ { label: 'Approved', val: metrics.approved, col: '#10b981' }, { label: 'Pending', val: metrics.pending, col: '#f59e0b' }, { label: 'Rejected', val: metrics.rejected, col: '#ef4444' } ].map((k, i) => (
+                      <GlassSurface key={k.label} variant="card" interactive className="m-tile reveal" style={stagger(1 + i)} onClick={() => goRecords(k.label)}>
+                        <span className="label"><span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: k.col }} /> {k.label}</span>
+                        <span className="value num">{k.val}</span>
+                      </GlassSurface>
                     ))}
                   </div>
-                )}
-                {filteredData.length > visibleCount && (
-                  <div className="load-more"><button className="btn btn-block" style={{ maxWidth: 340 }} onClick={() => setVisibleCount(prev => prev + 30)}>Load more</button></div>
-                )}
-              </>
-            ) : activeTab === 'Pending DMs' ? (
-              <div className="m-stack">
-                <div className="glass m-banner reveal">
-                  <div className="ico"><Bell size={26} /></div>
-                  <div><h2>Action desk</h2><span>{metrics.pendingDms.length} updates pending</span></div>
-                </div>
 
-                {metrics.pendingDms.length === 0 && !loading ? (
-                  <div className="glass empty reveal" style={{ ...stagger(1), borderRadius: 'var(--r-xl)' }}>
-                    <div className="orb"><ShieldCheck size={42} color="#0f7a56" /></div>
-                    <h3>Inbox zero</h3>
-                    <p>Every applicant is caught up with their status updates.</p>
+                  <div className="m-duo">
+                    <GlassSurface variant="card" className="m-card reveal" style={stagger(4)}>
+                      <p className="eyebrow">Added today</p>
+                      <p className="big num">{metrics.today}</p>
+                    </GlassSurface>
+                    <GlassSurface variant="card" interactive className={`m-card reveal ${metrics.pendingDms.length !== 0 ? 'is-alert' : ''}`} style={stagger(5)} onClick={() => handleTabChange('Pending DMs')}>
+                      <p className="eyebrow" style={{ color: metrics.pendingDms.length !== 0 ? 'var(--bad)' : 'var(--ink-3)' }}>Action req.</p>
+                      <p className="big num">{metrics.pendingDms.length}</p>
+                      <span className="link" style={{ color: '#0f7a56' }}>Review →</span>
+                    </GlassSurface>
                   </div>
-                ) : (
-                  <div className="glass reveal" style={{ ...stagger(1), borderRadius: 'var(--r-xl)', padding: 0 }}>
-                    {metrics.pendingDms.slice(0, visibleCount).map(item => {
-                      const { isValid } = cleanPhoneNumber(item.phone);
-                      const isDisabled = !isValid || item.doNotContact;
-                      return (
-                        <div key={item.id} className="m-row m-pending" onClick={() => setSelectedRecord(item)}>
-                          <div className="top">
-                            <Avatar name={item.worker} size={48} />
-                            <div className="body" style={{ flex: 1, minWidth: 0 }}><h4 style={{ fontSize: 17 }}>{item.name}</h4><small>{item.locality}</small></div>
-                            <StatusPill status={item.status} />
+                </motion.div>
+              ) : activeTab === 'Records' ? (
+                <motion.div key="records" initial={{ opacity: 0, y: 10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={springTransition} className="m-stack">
+                  <motion.div style={{ y: titleY, opacity: titleOpacity }} className="m-greet">
+                     <h1 className="m-title">Records</h1>
+                     <p className="m-sub">{filteredData.length} matches found</p>
+                  </motion.div>
+                  
+                  <div style={{ position: 'sticky', top: '80px', zIndex: 40, background: 'var(--bg)', paddingBottom: '8px', paddingTop: '8px', marginTop: '-8px' }}>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <GlassSurface variant="pill" className="m-search lg-scrim" style={{ flex: 1, display: 'flex', alignItems: 'center', padding: '12px 16px', margin: 0, gap: 12 }}>
+                        <Search size={20} color="var(--ink-3)" />
+                        <input type="search" style={{ border: 0, background: 'transparent', outline: 'none', width: '100%', fontWeight: 700, color: 'var(--ink)' }} placeholder="Search applicant..." value={search} onChange={e => setSearch(e.target.value)} />
+                      </GlassSurface>
+                      <GlassSurface as="button" variant="pill" className="icon-btn lg-scrim" style={{ width: 48, height: 48, flexShrink: 0, margin: 0, position: 'relative' }} onClick={() => setShowMobileFilters(true)}>
+                        <Filter size={20} />
+                        {(selectedWard !== 'All' || selectedWorker !== 'All' || dateFilter !== 'All' || formTypeFilter !== 'All' || rejectFilter !== 'All') && (
+                          <span style={{ position: 'absolute', top: 10, right: 10, width: 10, height: 10, background: '#ef4444', borderRadius: '50%', border: '2px solid #fff' }} />
+                        )}
+                      </GlassSurface>
+                    </div>
+                    <div className="seg" style={{ marginTop: '12px', display: 'flex' }}>                    
+                      {['All', 'Pending', 'Approved', 'Rejected', 'DM Sent', 'Not Sent'].map(st => (
+                        <button key={st} aria-pressed={statusFilter === st} onClick={() => setStatusFilter(st)}>{st}</button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column' }}>
+                    {filteredData.slice(0, visibleCount).map((item, i) => (                      
+                      <motion.div key={item.id} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: Math.min(i * 0.04, 0.4), type: 'spring', stiffness: 400, damping: 30 }}>
+                        <SwipeRow item={item} onSelect={setSelectedRecord} onWhatsApp={triggerWhatsAppFlow} onMarkSent={executeDmSentWrite}>
+                          <Avatar name={item.worker} size={46} />
+                          <div className="body">
+                            <h4>{item.name}</h4>
+                            <small className="font-mono">{formatRef(item.refId)}</small>
                           </div>
-                          {verifyingDmId === item.id ? (
-                            <div className="verify" onClick={(e) => e.stopPropagation()}>
-                              <p>Did the message send successfully?</p>
-                              <div className="two">
-                                <button onPointerDown={(e) => { e.stopPropagation(); executeDmSentWrite(item, true); }} className="btn btn-primary">Yes, sent</button>
-                                <button onPointerDown={(e) => { e.stopPropagation(); setVerifyingDmId(null); }} className="btn">Cancel</button>
-                              </div>
-                            </div>
-                          ) : (
-                            <button onPointerDown={(e) => triggerWhatsAppFlow(item, e)} disabled={isDisabled} className="btn btn-block"><MessageCircle size={19} /> Send WhatsApp</button>
-                          )}
-                        </div>
-                      );
-                    })}
+                          <div className="end">
+                            <StatusPill status={item.status} />
+                            {item.dmSent && <span className="sent">✓ Sent</span>}
+                          </div>
+                        </SwipeRow>
+                      </motion.div>
+                    ))}
                   </div>
-                )}
-                {metrics.pendingDms.length > visibleCount && (
-                  <div className="load-more"><button className="btn btn-block" style={{ maxWidth: 340 }} onClick={() => setVisibleCount(prev => prev + 30)}>Load more</button></div>
-                )}
-              </div>
-            ) : (
-              <div style={{ padding: '0 16px' }}>
-                <div className="m-stack">
-                  <section className="glass card reveal" style={stagger(1)}>
-                    <div className="card-head"><h2>Team workload</h2></div>
-                    {metrics.teamWorkload.length === 0 && <p className="muted">No assigned records yet.</p>}
-                    {metrics.teamWorkload.map(([member, count]) => {
-                      const p = Math.round((count / (metrics.total || 1)) * 100);
-                      return (
-                        <div key={member} className="work-row">
-                          <div className="top"><MemberBadge name={member} /><span>{count} records ({p}%)</span></div>
-                          <div className="bar"><div className="bar-fill" style={{ width: `${p}%` }} /></div>
+                  {filteredData.length > visibleCount && (
+                    <div className="load-more"><button className="btn btn-block" style={{ maxWidth: 340 }} onClick={() => setVisibleCount(prev => prev + 30)}>Load more</button></div>
+                  )}
+                </motion.div>
+              ) : activeTab === 'Pending DMs' ? (
+                <motion.div key="pending" initial={{ opacity: 0, y: 10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={springTransition} className="m-stack">
+                  <GlassSurface variant="card" className="m-card reveal" style={{ flexDirection: 'row', alignItems: 'center', gap: 16, borderColor: 'rgba(239,68,68,0.4)', boxShadow: '0 4px 12px rgba(239,68,68,0.1)' }}>
+                    <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'rgba(239,68,68,0.1)', display: 'grid', placeItems: 'center', color: '#ef4444' }}><Bell size={26} /></div>
+                    <div><h2 style={{ fontSize: 24, fontWeight: 800 }}>Action desk</h2><span style={{ fontSize: 13, fontWeight: 800, color: '#ef4444' }}>{metrics.pendingDms.length} updates pending</span></div>
+                  </GlassSurface>
+
+                  {metrics.pendingDms.length === 0 && !loading ? (
+                    <GlassSurface variant="card" className="m-card reveal" style={{ alignItems: 'center', textAlign: 'center', padding: '40px 20px', ...stagger(1) }}>
+                      <div style={{ width: 80, height: 80, borderRadius: '50%', background: '#fff', border: '1px solid #e5e7eb', display: 'grid', placeItems: 'center', color: '#10b981', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', marginBottom: 12 }}><ShieldCheck size={42} /></div>
+                      <h3 style={{ fontSize: 24, fontWeight: 800 }}>Inbox zero</h3>
+                      <p style={{ color: 'var(--ink-3)', maxWidth: 260 }}>Every applicant is caught up with their status updates.</p>
+                    </GlassSurface>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column' }}>
+                      {metrics.pendingDms.slice(0, visibleCount).map((item, i) => (                        
+                        <motion.div key={item.id} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: Math.min(i * 0.04, 0.4), type: 'spring', stiffness: 400, damping: 30 }}>
+                          <SwipeRow item={item} onSelect={setSelectedRecord} onWhatsApp={triggerWhatsAppFlow} onMarkSent={executeDmSentWrite}>
+                            <Avatar name={item.worker} size={46} />
+                            <div className="body">
+                              <h4>{item.name}</h4>
+                              <small>{item.locality}</small>
+                            </div>
+                            <div className="end"><StatusPill status={item.status} /></div>
+                          </SwipeRow>
+                        </motion.div>
+                      ))}
+                    </div>
+                  )}
+                </motion.div>
+              ) : (
+                <motion.div key="analytics" initial={{ opacity: 0, y: 10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={springTransition} className="m-stack">
+                  <GlassSurface variant="card" className="m-card reveal">
+                    <h2 style={{ fontSize: 20, fontWeight: 800, marginBottom: 16 }}>Pending aging</h2>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+                      <div onClick={() => goRecords('Pending')}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, fontSize: 14 }}><b style={{ color: 'var(--ink)' }}>0-3 days</b><span style={{ fontWeight: 700, color: 'var(--ink-3)' }}>{metrics.aging['0-3']}</span></div>
+                        <div className="bar"><div className="bar-fill" style={{ width: `${pct(metrics.aging['0-3'])}%`, background: '#10b981' }} /></div>
+                      </div>
+                      <div onClick={() => goRecords('Pending')}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, fontSize: 14 }}><b style={{ color: 'var(--ink)' }}>4-7 days</b><span style={{ fontWeight: 700, color: 'var(--ink-3)' }}>{metrics.aging['4-7']}</span></div>
+                        <div className="bar"><div className="bar-fill" style={{ width: `${pct(metrics.aging['4-7'])}%`, background: '#f59e0b' }} /></div>
+                      </div>
+                      <div onClick={() => goRecords('Pending')}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, fontSize: 14 }}><b style={{ color: '#ef4444' }}>8+ days</b><span style={{ fontWeight: 700, color: '#ef4444' }}>{metrics.aging['8+']}</span></div>
+                        <div className="bar"><div className="bar-fill" style={{ width: `${pct(metrics.aging['8+'])}%`, background: '#ef4444' }} /></div>
+                      </div>
+                      {metrics.aging.unknown > 0 && (
+                        <div style={{ fontSize: 12, color: 'var(--ink-3)', fontWeight: 600, marginTop: 4 }}>
+                          Unknown date: {metrics.aging.unknown}
                         </div>
-                      );
-                    })}
-                  </section>
-                  <section className="glass card reveal" style={stagger(2)}>
-                    <div className="card-head"><h2>Pending by ward</h2></div>
-                    {metrics.wardSummaries.map(w => {
-                      const p = w.total > 0 ? Math.round((w.pending / w.total) * 100) : 0;
-                      return (
-                        <div key={w.name} className="work-row">
-                          <div className="top"><b style={{ color: 'var(--ink)' }}>{w.name}</b><span>{w.pending} of {w.total} pending</span></div>
-                          <div className="bar"><div className="bar-fill" style={{ width: `${p}%`, background: '#f59e0b' }} /></div>
+                      )}
+                    </div>
+                  </GlassSurface>
+                  
+                  <GlassSurface variant="card" className="m-card reveal" style={stagger(1)}>
+                    <h2 style={{ fontSize: 20, fontWeight: 800, marginBottom: 16 }}>Rejection reasons</h2>
+                    {metrics.rejectBreakdown.length === 0 && <p className="muted">No rejected applications found.</p>}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+                      {metrics.rejectBreakdown.slice(0, 5).map(([reason, count]) => (
+                        <div key={reason} onClick={() => goRecords('Rejected', 'All', 'All', reason)}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8, fontSize: 14 }}><b style={{ color: 'var(--ink)', flex: 1, paddingRight: 10, lineHeight: 1.2 }}>{reason}</b><span style={{ fontWeight: 700, color: 'var(--ink-3)' }}>{count}</span></div>
+                          <div className="bar"><div className="bar-fill" style={{ width: `${metrics.rejected > 0 ? (count / metrics.rejected) * 100 : 0}%`, background: '#ef4444' }} /></div>
                         </div>
-                      );
-                    })}
-                  </section>
-                </div>
-              </div>
-            )}
+                      ))}
+                    </div>
+                  </GlassSurface>
+
+                  <GlassSurface variant="card" className="m-card reveal" style={stagger(2)}>
+                    <h2 style={{ fontSize: 20, fontWeight: 800, marginBottom: 16 }}>Team performance</h2>
+                    {metrics.memberReport.length === 0 && <p className="muted">No assigned records yet.</p>}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+                      {metrics.memberReport.map(([member, stats]) => (
+                        <div key={member}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, fontWeight: 700, fontSize: 14 }}>
+                            <MemberBadge name={member} />
+                            <span style={{ color: 'var(--emerald)', textDecoration: 'underline' }} onClick={() => goRecords('All', 'All', member)}>{stats.total} total</span>
+                          </div>
+                          <div style={{ display: 'flex', gap: 6, fontSize: 12, fontWeight: 600, color: 'var(--ink-3)', marginTop: 4 }}>
+                            <span style={{ background: '#e5e7eb', padding: '4px 8px', borderRadius: 6 }}>{stats.approved} App</span>
+                            <span style={{ background: '#e5e7eb', padding: '4px 8px', borderRadius: 6 }}>{stats.rejected} Rej</span>
+                            <span style={{ background: '#e5e7eb', padding: '4px 8px', borderRadius: 6 }}>{stats.pending} Pen</span>
+                            <span style={{ background: '#e5e7eb', padding: '4px 8px', borderRadius: 6 }}>{stats.dmSent} DMs</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </GlassSurface>
+                </motion.div>
+              )}          
+            </AnimatePresence>
           </main>
 
-          <nav className="glass lens dock" aria-label="Primary">
+          <GlassSurface as="nav" variant="pill" className="dock" aria-label="Primary">
             {TABS.map(tab => (
               <button key={tab} className="dock-item" onClick={() => handleTabChange(tab)} aria-current={activeTab === tab ? 'page' : undefined}>
                 {activeTab === tab && <motion.span layoutId="dock-pill" className="dock-pill" transition={springTransition} />}
-                <div className="dock-ico">
-                  {tab === 'Overview' ? <LayoutDashboard size={21} /> : tab === 'Records' ? <FileText size={21} /> : tab === 'Pending DMs' ? <Bell size={21} /> : <Layers size={21} />}
-                  {tab === 'Pending DMs' && metrics.pendingDms.length !== 0 && <i className="dock-dot" />}
-                </div>
-                <span>{tab === 'Pending DMs' ? 'DMs' : tab}</span>
+                <span style={{ position: 'relative', zIndex: 10 }}>
+                  {tab === 'Overview' ? <LayoutDashboard size={22} /> : tab === 'Records' ? <FileText size={22} /> : tab === 'Pending DMs' ? <Bell size={22} /> : <Layers size={22} />}
+                  {tab === 'Pending DMs' && metrics.pendingDms.length !== 0 && <i style={{ position: 'absolute', top: -4, right: -4, width: 10, height: 10, background: '#ef4444', borderRadius: '50%', border: '2px solid #fff' }} />}
+                </span>
+                <span style={{ position: 'relative', zIndex: 10, marginTop: 2 }}>{tab === 'Pending DMs' ? 'DMs' : tab}</span>
               </button>
             ))}
-          </nav>
+          </GlassSurface>
           
           <AnimatePresence>
-            {showUserMenu && (
-              <Overlay variant="sheet" z={9500} label="User Menu" onClose={() => setShowUserMenu(false)}>
-                <h3 className="dialog-title" style={{ fontSize: 22, textAlign: 'left', marginBottom: 20 }}>Profile Options</h3>
-                <button onPointerDown={() => { setShowIdentityPicker(true); setShowUserMenu(false); }} className="btn btn-block btn-start" style={{ marginBottom: 12 }}>
-                  <Users size={18} /> Change Member
-                </button>
-                <button onPointerDown={() => { performLogout(); setShowUserMenu(false); }} className="btn btn-block btn-start" style={{ color: 'var(--bad)', borderColor: 'rgba(239,68,68,0.3)' }}>
-                  <LogOut size={18} /> Log out
-                </button>
-              </Overlay>
+            {showMobileFilters && (
+              <div className="overlay" style={{ zIndex: 9400, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }} role="dialog" aria-modal="true" aria-label="Filters">
+                <motion.div className="overlay-back" style={{ background: 'rgba(15,23,42,0.4)', backdropFilter: 'blur(4px)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowMobileFilters(false)} />
+                <GlassSurface variant="sheet" className="panel-sheet" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={springTransition} drag="y" dragConstraints={{ top: 0 }} dragElastic={0.4} onDragEnd={(e, info) => { if (info.velocity.y > 200 || info.offset.y > 100) setShowMobileFilters(false); }}>
+                  <div className="grabber" />
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+                    <h3 style={{ fontSize: 22, fontWeight: 800, margin: 0 }}>Filters</h3>
+                    <button type="button" style={{ color: 'var(--emerald)', fontWeight: 700, background: 'none', border: 'none', fontSize: 14, cursor: 'pointer', padding: 0 }} onClick={() => { resetFilters(); setShowMobileFilters(false); }}>Clear all</button>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxHeight: '60dvh', overflowY: 'auto', paddingBottom: 16 }}>
+                    <div>
+                      <label className="label-sm">Form Type</label>
+                      <div className="seg" style={{ display: 'flex', width: '100%' }}>
+                        {['All', 'Form 6', 'Form 8'].map(ft => (
+                          <button key={ft} type="button" style={{ flex: 1 }} aria-pressed={formTypeFilter === ft} onClick={() => setFormTypeFilter(ft)}>{ft}</button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="label-sm">Date Applied</label>
+                      <div className="select">
+                        <select className="lg-scrim" value={dateFilter} onChange={(e) => setDateFilter(e.target.value)}>
+                          <option value="All">All Dates</option>
+                          <option value="Today">Today</option>
+                          <option value="Last 7 Days">Last 7 Days</option>
+                          <option value="Last 30 Days">Last 30 Days</option>
+                        </select>
+                        <ChevronDown size={20} />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="label-sm">Ward</label>
+                      <div className="select">
+                        <select className="lg-scrim" value={selectedWard} onChange={(e) => setSelectedWard(e.target.value)}>
+                          <option value="All">All Wards</option>
+                          {metrics.wardSummaries.map(w => <option key={w.name} value={w.name}>{w.name}</option>)}
+                        </select>
+                        <ChevronDown size={20} />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="label-sm">Team Member</label>
+                      <div className="select">
+                        <select className="lg-scrim" value={selectedWorker} onChange={(e) => setSelectedWorker(e.target.value)}>
+                          <option value="All">All Members</option>
+                          {uniqueTeamMembers.map(m => <option key={m} value={m}>{m}</option>)}
+                        </select>
+                        <ChevronDown size={20} />
+                      </div>
+                    </div>
+
+                    {statusFilter === 'Rejected' && (
+                      <div>
+                        <label className="label-sm">Reject Reason</label>
+                        <div className="select">
+                          <select className="lg-scrim" value={rejectFilter} onChange={(e) => setRejectFilter(e.target.value)}>
+                            <option value="All">All Reasons</option>
+                            {Array.from(new Set<string>(data.filter(d => normalizeStatus(d.status) === 'Rejected' && d.rejectReason !== '—').map(d => d.rejectReason.trim()))).sort().map((r: string) => (
+                              <option key={r} value={r}>{r.length > 25 ? r.slice(0, 25) + '...' : r}</option>
+                            ))}
+                          </select>
+                          <ChevronDown size={20} />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <button type="button" onClick={() => setShowMobileFilters(false)} className="btn btn-primary btn-block" style={{ marginTop: 12 }}>
+                    Show {filteredData.length} results
+                  </button>
+                </GlassSurface>
+              </div>
             )}
           </AnimatePresence>
-        </>
+
+          <AnimatePresence>
+            {showUserMenu && (
+              <div className="overlay" style={{ zIndex: 9500, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
+                <motion.div className="overlay-back" style={{ background: 'rgba(15,23,42,0.4)', backdropFilter: 'blur(4px)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowUserMenu(false)} />
+                <GlassSurface variant="sheet" className="panel-sheet" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={springTransition}>
+                  <div className="grabber" />
+                  <h3 style={{ fontSize: 22, fontWeight: 800, textAlign: 'left', marginBottom: 20 }}>Profile Options</h3>
+                  <button onClick={() => { setShowIdentityPicker(true); setShowUserMenu(false); }} className="btn btn-block btn-start" style={{ background: 'rgba(255,255,255,0.6)', borderColor: '#fff', marginBottom: 12 }}>
+                    <Users size={18} /> Change Member
+                  </button>
+                  <button onClick={() => { performLogout(); setShowUserMenu(false); }} className="btn btn-block btn-start" style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444', borderColor: 'rgba(239,68,68,0.3)' }}>
+                    <LogOut size={18} /> Log out
+                  </button>
+                </GlassSurface>
+              </div>
+            )}
+          </AnimatePresence>
+        </>      
       ) : (
-        /* ---------------- PC SHELL (Top Navigation Mode) ---------------- */
         <div className="dk-root">
           <div className="dk-ambient-mesh" aria-hidden="true" />
           <style dangerouslySetInnerHTML={{ __html: `
@@ -1677,30 +1883,27 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
               .dk-glass { background: rgba(255,255,255,0.92); }
             }
 
-            /* LIQUID GLASS UPGRADE */
-            .dk-root .dk-liquid { 
-              position: relative; overflow: hidden; background: rgba(255,255,255,.52); 
-              -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); 
+.dk-root .dk-liquid { 
+              position: relative; overflow: hidden; background: rgba(255,255,255,.78); 
+              -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); 
               border: 0; border-radius: 18px; 
-              box-shadow: inset 0 1px 1px rgba(255,255,255,.9), 0 1px 2px rgba(0,0,0,.04), 0 12px 32px rgba(15,23,42,.08), 0 0 0 1px rgba(15,23,42,.07); 
-              transition: box-shadow 400ms cubic-bezier(.22,1,.36,1); 
-            }
-            .dk-root .dk-liquid::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: inherit; padding: 1.4px; pointer-events: none; background: linear-gradient(180deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.35) 20%, rgba(255,255,255,0) 40%, rgba(255,255,255,0) 60%, rgba(255,255,255,.35) 80%, rgba(255,255,255,.95) 100%); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+              box-shadow: inset 0 1px 1px rgba(255,255,255,.95), 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(15,23,42,.06), 0 0 0 1px rgba(15,23,42,.07); 
+              transform: translateZ(0);
+              transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1); 
+            }            .dk-root .dk-liquid::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: inherit; padding: 1.4px; pointer-events: none; background: linear-gradient(180deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.35) 20%, rgba(255,255,255,0) 40%, rgba(255,255,255,0) 60%, rgba(255,255,255,.35) 80%, rgba(255,255,255,.95) 100%); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
             @supports not (backdrop-filter: blur(1px)) {
               .dk-root .dk-liquid { background: rgba(255,255,255,.92); }
             }
             
-            /* TOP NAVIGATION NAVBAR */
-            .dk-header.dk-liquid { 
+.dk-header.dk-liquid { 
                 position: sticky; top: 0; z-index: 100;
-                height: 72px; padding: 0 32px;
-                display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; align-items: center;
+                height: 72px; padding: 0 24px;
+                display: flex; justify-content: space-between; gap: 12px; align-items: center;
                 border-radius: 0; border: 0; border-bottom: 1px solid var(--dk-border);
-                background: rgba(233, 239, 236, 0.75);
-                box-shadow: none;
+                background: rgba(233, 239, 236, 0.92);
+                box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
                 transform: translateZ(0);
-            }
-            .dk-header.dk-liquid::before { display: none; }
+            }            .dk-header.dk-liquid::before { display: none; }
             
             .dk-header-left { display: flex; align-items: center; gap: 24px; }
             .dk-brand { display: flex; align-items: center; gap: 12px; cursor: default; }
@@ -1745,7 +1948,6 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
             @keyframes shiny { from { background-position: -200% center; } to { background-position: 200% center; } }
             .dk-shiny-name { background-image: linear-gradient(to right, #0B4733 0%, #0f7a56 25%, #6fd4a8 50%, #0f7a56 75%, #0B4733 100%); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: shiny 6s linear infinite; }
 
-            /* Main Layout - 100% width since Sidebar is gone */
             .dk-main-wrapper { 
               flex: 1; display: flex; flex-direction: column; min-width: 0; width: 100%; margin: 0;
             }
@@ -1760,14 +1962,12 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
 
             .dk-content { padding: 32px 32px 48px; max-width: 1400px; margin: 0 auto; width: 100%; flex: 1; min-height: calc(100vh - 72px); }
             
-            /* Grid System */
             .dk-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; }
             .dk-col-12 { grid-column: span 12; }
             .dk-col-8 { grid-column: span 8; }
             .dk-col-6 { grid-column: span 6; }
             .dk-col-4 { grid-column: span 4; }
 
-            /* Typographic Utilities */
             .dk-page-header { margin-bottom: 32px; }
             .dk-page-header h1 { font-size: 28px !important; font-weight: 600 !important; color: var(--dk-ink) !important; margin-bottom: 6px; letter-spacing: -0.01em; }
             .dk-flex-between { display: flex; justify-content: space-between; align-items: flex-end; }
@@ -1775,7 +1975,6 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
             .dk-muted-text { color: #4b5563 !important; font-size: 13px !important; }
             .dk-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; }
             
-            /* Buttons */
             .dk-btn {
               display: inline-flex; align-items: center; justify-content: center; gap: 8px;
               height: 40px; padding: 0 16px; border-radius: 10px; font-size: 14px; font-weight: 500;
@@ -1795,7 +1994,6 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
             .dk-w-full { width: 100%; }
             .dk-btn-group { display: flex; gap: 12px; }
 
-            /* Specific Cards */
             .dk-card { padding: 24px; display: flex; flex-direction: column; }
             .dk-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
             .dk-card-header h2 { font-size: 18px !important; font-weight: 600 !important; color: #0b1f17 !important; letter-spacing: -0.01em; }
@@ -1842,7 +2040,6 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
             .dk-recent-info b { font-size: 14px; }
             .dk-recent-info span { font-size: 12px; color: #4b5563 !important; }
 
-            /* Table & Filters */
             .dk-toolbar { padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; gap: 16px; flex-wrap: wrap; }
             .dk-search-box { position: relative; flex: 1; max-width: 360px; display: flex; align-items: center; }
             .dk-search-box svg { position: absolute; left: 12px; color: var(--dk-ink-muted); pointer-events: none; }
@@ -1854,7 +2051,6 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
             .dk-seg button { border: 0; background: transparent; padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: 500; color: var(--dk-ink-muted); cursor: pointer; transition: 0.2s; }
             .dk-seg button.is-active { background: #fff; color: var(--dk-ink); box-shadow: 0 1px 3px rgba(0,0,0,0.08); font-weight: 600; border: 1px solid var(--dk-border); }
 
-            /* Table Container FIX: No internal scroll limits, table grows perfectly with content */
             .dk-table-container { 
               overflow: clip; 
               padding: 0; min-height: 300px;
@@ -1874,8 +2070,9 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
             .dk-table tr:hover td { background: rgba(0,0,0,0.02); }
             .dk-table tr.is-selected td { background: var(--dk-emerald-light); }
             .dk-table tr:last-child td { border-bottom: 0; }
+            .dk-static-head th { position: static; }
             
-            .dk-sticky-col { position: static; background: transparent; border-right: 0; z-index: auto; font-weight: 600 !important; color: #1f2937 !important; }
+            .dk-sticky-col { position: static; background: transparent; border-right: 0; z-index: auto; font-weight: 600 !important; color: #1f2937 !important; }            
             .dk-table th.dk-sticky-col { z-index: 10; }
             .dk-table tr:hover .dk-sticky-col { background: transparent; }
             .dk-table tr.is-selected .dk-sticky-col { background: transparent; }
@@ -1904,17 +2101,15 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
             .dk-avatar { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 600; color: #fff; flex-shrink: 0; }
             .dk-cell-action { color: var(--dk-ink-muted); text-align: right; }
 
-            /* Clear Load More button properly attached to bottom of the table */
             .dk-load-more { padding: 24px; text-align: center; border-top: 1px solid rgba(15,23,42,0.06); background: rgba(255,255,255,0.2); border-radius: 0 0 18px 18px; }
             .dk-empty-state { padding: 64px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 16px; }
             .dk-empty-icon { width: 64px; height: 64px; border-radius: 50%; background: #fff; border: 1px solid var(--dk-border); display: grid; place-items: center; color: var(--dk-ink-muted); box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
 
-            /* Pending DMs Split View */
             .dk-split-view { display: flex; gap: 24px; height: calc(100vh - 230px); min-height: 500px; }
             .dk-split-left { width: 340px; display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0; }
-            .dk-split-header { padding: 20px; border-bottom: 1px solid var(--dk-border); display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.4); }
+            .dk-split-header { padding: 20px; border-bottom: 1px solid var(--dk-border); display: flex; justifyContent: space-between; alignItems: center; background: rgba(255,255,255,0.4); }
             .dk-queue-list { overflow-y: auto; flex: 1; }
-            .dk-queue-item { padding: 16px 20px; border-bottom: 1px solid rgba(15,23,42,0.06); cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: background 0.2s; }
+            .dk-queue-item { padding: 16px 20px; border-bottom: 1px solid rgba(15,23,42,0.06); cursor: pointer; display: flex; justifyContent: space-between; alignItems: center; transition: background 0.2s; }
             .dk-queue-item.is-active { background: var(--dk-emerald-light); border-left: 3px solid var(--dk-emerald); padding-left: 17px; }
             .dk-queue-info { display: flex; flex-direction: column; gap: 4px; }
             .dk-queue-info b { font-size: 14px; }
@@ -1925,7 +2120,7 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
             .dk-preview-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; color: var(--dk-ink-muted); text-align: center; }
             .dk-preview-header { margin-bottom: 32px; border-bottom: 1px solid var(--dk-border); padding-bottom: 24px; }
             .dk-preview-header h2 { font-size: 24px; margin-bottom: 12px; }
-            .dk-preview-meta { display: flex; gap: 16px; align-items: center; font-size: 14px; color: var(--dk-ink-muted); }
+            .dk-preview-meta { display: flex; gap: 16px; alignItems: center; font-size: 14px; color: var(--dk-ink-muted); }
             
             .dk-label { display: block; font-size: 13px; font-weight: 600; color: var(--dk-ink); margin-bottom: 8px; }
             .dk-select-wrap { position: relative; margin-bottom: 24px; }
@@ -1941,14 +2136,12 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
             .dk-verify-box { background: #fff; border: 1px solid var(--dk-border); padding: 24px; border-radius: 12px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
             .dk-verify-box p { font-weight: 600; margin-bottom: 16px; color: var(--dk-ink); }
 
-            /* 3-Pane Layout overrides for wide screens */
             .dk-pane-filters { display: none; }
             @media (min-width: 1280px) {
               .dk-3-pane .dk-pane-filters { display: flex; width: 240px; }
               .dk-3-pane .dk-pane-list { width: 340px; }
             }
 
-            /* Drawer */
             .panel-drawer { 
               width: min(480px, 100%); 
               max-width: 100%;
@@ -1964,7 +2157,7 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
               right: 0;
             }
             .overlay-drawer .dk-drawer-content { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
-            .dk-drawer-header { display: flex; justify-content: space-between; align-items: flex-start; padding: 34px 30px 24px; flex-shrink: 0; }
+            .dk-drawer-header { display: flex; justifyContent: space-between; alignItems: flex-start; padding: 34px 30px 24px; flex-shrink: 0; }
             .dk-drawer-header h2 { font-size: 24px; margin: 12px 0 4px; }
             .dk-drawer-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 30px 24px; }
             .dk-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -1975,25 +2168,15 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
             .dk-box-red { background: rgba(180,35,24,0.05); border-color: rgba(180,35,24,0.2); }
             .dk-drawer-actions { padding: 16px 24px; border-top: 1px solid var(--dk-border); background: #fff; flex-shrink: 0; }
 
-            /* Modal */
-            .dk-modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.4); backdrop-filter: blur(4px); z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 24px; }
+            .dk-modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.4); backdrop-filter: blur(4px); z-index: 10000; display: flex; alignItems: center; justifyContent: center; padding: 24px; }
             .dk-modal { background: #fff; width: 100%; max-width: 520px; border-radius: 20px; padding: 32px; box-shadow: 0 24px 48px rgba(0,0,0,0.2); border: 1px solid var(--dk-border); display: flex; flex-direction: column; }
             .dk-link-btn { background: none; border: none; padding: 0; color: var(--dk-primary); font-weight: 600; text-decoration: underline; cursor: pointer; }
             .dk-link-btn:hover { color: var(--dk-ink); }
 
-            /* Focus / Accessibility */
             :focus-visible { outline: 2px solid var(--dk-emerald); outline-offset: 2px; border-radius: 4px; }
-            
-            @media print {
-              .dk-ambient-mesh, .dk-header, .mf-root, .dk-btn, .dk-toolbar, .dk-page-header p { display: none !important; }
-              .dk-main-wrapper { margin-left: 0; width: 100%; }
-              .dk-content { padding: 0; margin: 0; max-width: none; }
-              .dk-card { border: none; box-shadow: none; padding: 0; margin-bottom: 32px; }
-            }
-          `}} />
-
+          `}} />          
+          
           <div className="dk-main-wrapper">
-            {/* NEW SLEEK MAC-STYLE TOP NAVIGATION BAR */}
             <header className="dk-header dk-liquid">
               <div className="dk-header-left">
                 <div className="dk-brand">
@@ -2006,10 +2189,10 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
               </div>
 
               <div className="dk-header-center">
-                <nav className="dk-nav-horiz" role="navigation" aria-label="Primary Desktop Navigation">
-                  {TABS.map(tab => {
+<nav className="dk-nav-horiz" role="navigation" aria-label="Primary Desktop Navigation">
+                  {DESKTOP_TABS.map(tab => {
                     let Ico = LayoutDashboard;
-                    if (tab === 'Records') Ico = FileText;
+                    if (tab === 'Records' || tab === 'KISMATPUR VOTES' || tab === 'DRAFT LIST 2026') Ico = FileText;
                     if (tab === 'Pending DMs') Ico = Bell;
                     if (tab === 'Analytics') Ico = Layers;
                     return (
@@ -2020,8 +2203,7 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
                       </button>
                     );
                   })}
-                </nav>
-              </div>
+                </nav>              </div>
 
               <div className="dk-header-right">
                 <div className="dk-sync-status" title={syncError || `Synced ${lastSuccessfulSyncTime}`}>
@@ -2054,10 +2236,12 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
             </header>
 
             <main className="dk-content" role="main">
-              <motion.div key={activeTab} initial={{opacity: 0}} animate={{opacity: 1}} transition={{duration: 0.15}}>
-                {renderDesktopTab()}
-              </motion.div>
-            </main>
+              <AnimatePresence mode="wait">
+                <motion.div key={activeTab} initial={{ opacity: 0, y: 12, scale: 0.99 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -12, scale: 0.99 }} transition={springTransition}>
+                  {renderDesktopTab()}
+                </motion.div>
+              </AnimatePresence>
+            </main>            
             
             <MeadowFooter onNavigate={handleTabChange} onOpenInfo={setInfoModal} />
           </div>
@@ -2065,6 +2249,110 @@ export default function Dashboard({ sessionToken, onLogout }: { sessionToken: st
           {desktopDrawer}
         </div>
       )}
+
+      {/* ---------------- COMMAND PALETTE (Ctrl+K / Cmd+K) ---------------- */}
+      <AnimatePresence>
+        {showCommandPalette && !isMobile && (
+          <Overlay variant="center" z={9800} label="Command Palette" onClose={() => setShowCommandPalette(false)}>
+            <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingBottom: 12, borderBottom: '1px solid var(--dk-border)' }}>
+                <Search size={20} style={{ color: 'var(--dk-ink-muted)' }} />
+                <input
+                  autoFocus
+                  type="text"
+                  placeholder="Type a command, page name, or search applicant..."
+                  value={paletteQuery}
+                  onChange={(e) => setPaletteQuery(e.target.value)}
+                  style={{ width: '100%', border: 'none', background: 'transparent', outline: 'none', fontSize: 16, fontWeight: 600, color: 'var(--dk-ink)' }}
+                />
+                <span className="dk-badge" style={{ background: '#f3f4f6', color: 'var(--dk-ink-muted)' }}>ESC</span>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 320, overflowY: 'auto' }}>
+                <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--dk-ink-muted)', letterSpacing: '0.05em' }}>Navigation</div>
+                {['Overview', 'Records', 'Pending DMs', 'Analytics']
+                  .filter(tab => tab.toLowerCase().includes(paletteQuery.toLowerCase()))
+                  .map(tab => (
+                    <button
+                      key={tab}
+                      className="dk-btn dk-btn-ghost"
+                      style={{ justifyContent: 'flex-start', padding: '10px 14px', borderRadius: 10, textAlign: 'left' }}
+                      onClick={() => { handleTabChange(tab); setShowCommandPalette(false); }}
+                    >
+                      Go to {tab}
+                    </button>
+                  ))}
+
+                {paletteQuery.trim().length > 1 && (
+                  <>
+                    <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--dk-ink-muted)', letterSpacing: '0.05em', marginTop: 8 }}>Matching Records</div>
+                    {data
+                      .filter(d => d.name.toLowerCase().includes(paletteQuery.toLowerCase()) || d.refId.toLowerCase().includes(paletteQuery.toLowerCase()) || d.phone.includes(paletteQuery))
+                      .slice(0, 5)
+                      .map(record => (
+                        <button
+                          key={record.id}
+                          className="dk-btn dk-btn-ghost"
+                          style={{ justifyContent: 'space-between', padding: '10px 14px', borderRadius: 10, textAlign: 'left' }}
+                          onClick={() => { setSelectedRecord(record); handleTabChange('Records'); setShowCommandPalette(false); }}
+                        >
+                          <span style={{ fontWeight: 600 }}>{record.name} <span style={{ fontSize: 12, color: 'var(--dk-ink-muted)', fontWeight: 400 }}>({record.locality})</span></span>
+                          <span className="dk-mono" style={{ fontSize: 12 }}>{formatRef(record.refId)}</span>
+                        </button>
+                      ))}
+                  </>
+                )}
+              </div>
+            </div>
+          </Overlay>
+        )}
+      </AnimatePresence>
+
+      {/* ---------------- PRINT ONLY LAYOUT (Visible only on Ctrl+P) ---------------- */}
+      <div className="print-only">        
+        <div className="print-header">
+          <div>
+            <h1 className="print-title">Voter ID Team Portal - Records Directory</h1>
+            <div className="print-filters">
+              <b>Active Filters:</b> Ward: {selectedWard} | Member: {selectedWorker} | Form: {formTypeFilter} | Status: {statusFilter} | Date: {dateFilter} 
+              {statusFilter === 'Rejected' && rejectFilter !== 'All' ? ` | Reason: ${rejectFilter}` : ''}
+              {search && ` | Search: "${search}"`}
+            </div>
+          </div>
+          <div style={{ textAlign: 'right', fontSize: 11, color: '#4b5563' }}>
+            Printed on: {new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour12: true })}<br/>
+            Total Matches: {filteredData.length}
+          </div>
+        </div>
+        <table className="print-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Applicant Name</th>
+              <th>Phone Number</th>
+              <th>Ref ID</th>
+              <th>Ward</th>
+              <th>Form</th>
+              <th>Status</th>
+              <th>Member</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...filteredData].sort((a, b) => a.name.localeCompare(b.name, 'en-IN')).map((d, idx) => (
+              <tr key={d.id}>
+                <td>{idx + 1}</td>
+                <td style={{ fontWeight: 'bold' }}>{d.name}</td>
+                <td style={{ fontFamily: 'monospace' }}>{d.phone}</td>
+                <td style={{ fontFamily: 'monospace' }}>{d.refId}</td>
+                <td>{d.locality}</td>
+                <td>{normalizeForm(d.type)}</td>
+                <td>{normalizeStatus(d.status)}</td>
+                <td>{d.worker}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
