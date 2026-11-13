@@ -3,3 +3,7 @@ node_modules
 .next/
 *.xlsx
 convert-excel.js
+
+.next/
+*.xlsx
+convert-excel.js
