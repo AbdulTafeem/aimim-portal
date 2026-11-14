@@ -1,6 +1,8 @@
+// app/layout.tsx
 import type { Metadata, Viewport } from 'next';
 import { Inter, JetBrains_Mono, Playfair_Display } from 'next/font/google';
 import './globals.css';
+import '../styles/desktop.css';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
 import { LiquidGlassDefs } from '@/components/LiquidGlass';
 

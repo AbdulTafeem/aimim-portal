@@ -1,4 +1,6 @@
+// components/MeadowFooter.tsx
 'use client';
+
 import React, { useEffect, useRef, useState } from 'react';
 
 interface MeadowFooterProps {
@@ -12,36 +14,48 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
   const [shouldLoadVideo, setShouldLoadVideo] = useState(false);
 
   useEffect(() => {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion) return;
+    if (typeof window === 'undefined') return;
+
+    // Desktop only
+    if (window.innerWidth < 768) return;
+
+    // Respect reduced motion
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    // Skip video on Data Saver or low-tier hardware
+    const nav = navigator as Navigator & {
+      connection?: { saveData?: boolean };
+      deviceMemory?: number;
+    };
+    if (nav.connection?.saveData) return;
+    if (typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 4) return;
+    if (typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency <= 4) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
-        entries.forEach(entry => {
+        entries.forEach((entry) => {
           if (entry.isIntersecting) {
             setShouldLoadVideo(true);
             if (videoRef.current && document.visibilityState === 'visible') {
               videoRef.current.play().catch(() => {});
             }
-          } else {
-            if (videoRef.current) {
-              videoRef.current.pause();
-            }
+          } else if (videoRef.current) {
+            videoRef.current.pause();
           }
         });
       },
-      { rootMargin: '200px' }
+      { rootMargin: '250px' }
     );
 
     if (footerRef.current) {
       observer.observe(footerRef.current);
     }
 
-    // Battery saver: Pause the heavy video when the user switches browser tabs
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'hidden' && videoRef.current) {
+      if (!videoRef.current) return;
+      if (document.visibilityState === 'hidden') {
         videoRef.current.pause();
-      } else if (document.visibilityState === 'visible' && videoRef.current) {
+      } else if (document.visibilityState === 'visible') {
         const rect = footerRef.current?.getBoundingClientRect();
         if (rect && rect.top < window.innerHeight && rect.bottom >= 0) {
           videoRef.current.play().catch(() => {});
@@ -65,7 +79,9 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
 
   return (
     <div ref={footerRef} className="mf-root nav-desktop">
-      <style dangerouslySetInnerHTML={{ __html: `
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
         .mf-root {
           font-family: var(--font-inter, -apple-system, sans-serif);
           background: #e9efec;
@@ -87,9 +103,20 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
           inset: 0;
           pointer-events: none;
           z-index: 1;
-          -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.1) 15%, black 45%);
-          mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.1) 15%, black 45%);
-          background: linear-gradient(to bottom, #0f7a56, #0b1f17), url('https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261014_121838_c97d0940-f430-4304-8573-4f47ee44f447.png') center bottom / cover no-repeat;
+          background:
+            linear-gradient(to bottom, #e9efec 0%, rgba(233, 239, 236, 0.72) 22%, rgba(15, 122, 86, 0.18) 55%, rgba(11, 31, 23, 0.55) 100%),
+            url('https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261014_121838_c97d0940-f430-4304-8573-4f47ee44f447.png') center bottom / cover no-repeat;
+        }
+
+        .mf-top-fade {
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          height: 38%;
+          background: linear-gradient(to bottom, #e9efec 0%, rgba(233, 239, 236, 0.85) 45%, rgba(233, 239, 236, 0) 100%);
+          z-index: 2;
+          pointer-events: none;
         }
 
         .mf-video {
@@ -100,7 +127,7 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
           object-fit: cover;
           object-position: center bottom;
           opacity: 0;
-          transition: opacity 1s ease-in-out;
+          transition: opacity 0.8s ease;
         }
         .mf-video.is-loaded {
           opacity: 1;
@@ -108,7 +135,7 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
 
         .mf-content-layer {
           position: relative;
-          z-index: 3;
+          z-index: 4;
           max-width: 1200px;
           margin: 0 auto;
           padding: clamp(48px, 8vh, 86px) 60px 0;
@@ -117,21 +144,23 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
           gap: 48px;
         }
 
-        .mf-root .mf-giant-text {
-          position: absolute; left: 50%; bottom: 2vh; transform: translateX(-50%);
-          font-size: clamp(140px, 21vw, 380px); line-height: 1; letter-spacing: -0.04em;
-          font-weight: 800 !important; white-space: nowrap;
-          background: linear-gradient(to bottom, rgb(255 255 255 / .92), rgb(226 228 250 / .55) 55%, rgb(255 255 255 / .75));
-          -webkit-background-clip: text; background-clip: text;
-          -webkit-text-fill-color: transparent; color: transparent;
-          pointer-events: none; z-index: 6;
+        .mf-giant-svg {
+          position: absolute;
+          left: 50%;
+          bottom: 1.5vh;
+          transform: translateX(-50%);
+          width: min(92vw, 1320px);
+          height: auto;
+          pointer-events: none;
+          z-index: 6;
+          user-select: none;
         }
 
         .mf-bottom-fog {
           position: absolute;
           bottom: 0; left: 0; right: 0;
           height: 12%;
-          background: linear-gradient(to top, #e2e3f1 0%, rgb(226 227 241 / .6) 30%, rgb(226 227 241 / 0) 100%);
+          background: linear-gradient(to top, #e2e3f1 0%, rgba(226, 227, 241, 0.55) 35%, rgba(226, 227, 241, 0) 100%);
           z-index: 5;
           pointer-events: none;
         }
@@ -152,16 +181,18 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
         
         .mf-link-btn {
           background: none; border: none; padding: 0; font-family: inherit; font-size: 14px;
-          cursor: pointer; text-align: left; transition: color 0.2s; display: block;
+          cursor: pointer; text-align: left; transition: color 0.16s ease; display: block;
         }
         .mf-link-btn:hover { color: #0b1f17 !important; }
         
         @media print { .mf-root { display: none !important; } }
-      `}} />
+      `,
+        }}
+      />
 
       <div className="mf-video-layer">
         {shouldLoadVideo && (
-          <video 
+          <video
             ref={videoRef}
             src="https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/4d01c727-d9c5-47c8-a778-35a451ffd39f.mp4"
             poster="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261014_121838_c97d0940-f430-4304-8573-4f47ee44f447.png"
@@ -174,6 +205,7 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
             onLoadedData={(e) => (e.target as HTMLVideoElement).classList.add('is-loaded')}
           />
         )}
+        <div className="mf-top-fade" />
       </div>
 
       <footer className="mf-content-layer" role="contentinfo">
@@ -182,9 +214,14 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
             <img src="/images.jpg" alt="AIMIM Logo" className="mf-logo" decoding="async" />
             <h2 className="mf-title">AIMIM Portal</h2>
           </div>
-          <p className="mf-desc">Voter ID Dashboard<br/>Bandlaguda Jagir Constituency. DEV 121. Under Shaik Rafeeq Sahab. Led by Mohtashim Sahab.</p>
+          <p className="mf-desc">
+            Voter ID Dashboard
+            <br />
+            Bandlaguda Jagir Constituency. DEV 121. Under Shaik Rafeeq Sahab. Led by Mohtashim Sahab.
+          </p>
           <div className="mf-copy">
-            © {new Date().getFullYear()} AIMIM Bandlaguda Jagir.<br/>
+            © {new Date().getFullYear()} AIMIM Bandlaguda Jagir.
+            <br />
             Built with love by Tafeem.
           </div>
         </div>
@@ -192,24 +229,87 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
         <nav className="mf-col" aria-label="Footer Navigation">
           <h3>Navigation</h3>
           <ul className="mf-list">
-            <li><button className="mf-link-btn" onClick={() => handleNav('Overview')}>Overview</button></li>
-            <li><button className="mf-link-btn" onClick={() => handleNav('Records')}>Records directory</button></li>
-            <li><button className="mf-link-btn" onClick={() => handleNav('Pending DMs')}>Action desk</button></li>
-            <li><button className="mf-link-btn" onClick={() => handleNav('Analytics')}>Analytics</button></li>
+            <li>
+              <button className="mf-link-btn" onClick={() => handleNav('Overview')}>
+                Overview
+              </button>
+            </li>
+            <li>
+              <button className="mf-link-btn" onClick={() => handleNav('Records')}>
+                Records directory
+              </button>
+            </li>
+            <li>
+              <button className="mf-link-btn" onClick={() => handleNav('Pending DMs')}>
+                Action desk
+              </button>
+            </li>
+            <li>
+              <button className="mf-link-btn" onClick={() => handleNav('Analytics')}>
+                Analytics
+              </button>
+            </li>
+            <li>
+              <button className="mf-link-btn" onClick={() => handleNav('KISMATPUR VOTES')}>
+                Kismatpur Votes
+              </button>
+            </li>
+            <li>
+              <button className="mf-link-btn" onClick={() => handleNav('DRAFT LIST 2026')}>
+                Draft List 2026
+              </button>
+            </li>
           </ul>
         </nav>
 
         <nav className="mf-col" aria-label="Legal & Support">
           <h3>Help & Legal</h3>
           <ul className="mf-list">
-            <li><button className="mf-link-btn" onClick={() => onOpenInfo?.('support')}>Support</button></li>
-            <li><button className="mf-link-btn" onClick={() => onOpenInfo?.('privacy')}>Privacy policy</button></li>
-            <li><button className="mf-link-btn" onClick={() => onOpenInfo?.('terms')}>Terms of use</button></li>
+            <li>
+              <button className="mf-link-btn" onClick={() => onOpenInfo?.('support')}>
+                Support
+              </button>
+            </li>
+            <li>
+              <button className="mf-link-btn" onClick={() => onOpenInfo?.('privacy')}>
+                Privacy policy
+              </button>
+            </li>
+            <li>
+              <button className="mf-link-btn" onClick={() => onOpenInfo?.('terms')}>
+                Terms of use
+              </button>
+            </li>
           </ul>
         </nav>
       </footer>
 
-      <div className="mf-giant-text" aria-hidden="true">AIMIM</div>
+      <svg
+        className="mf-giant-svg"
+        viewBox="0 0 1200 320"
+        aria-hidden="true"
+        preserveAspectRatio="xMidYMax meet"
+      >
+        <defs>
+          <linearGradient id="mf-wordmark-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.88" />
+            <stop offset="55%" stopColor="#e2e4fa" stopOpacity="0.48" />
+            <stop offset="100%" stopColor="#ffffff" stopOpacity="0.72" />
+          </linearGradient>
+        </defs>
+        <text
+          x="600"
+          y="290"
+          textAnchor="middle"
+          fill="url(#mf-wordmark-grad)"
+          fontFamily="var(--font-inter), system-ui, sans-serif"
+          fontWeight="800"
+          fontSize="330"
+          letterSpacing="-12"
+        >
+          AIMIM
+        </text>
+      </svg>
       <div className="mf-bottom-fog" aria-hidden="true" />
     </div>
   );

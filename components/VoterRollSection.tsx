@@ -1,14 +1,17 @@
+// components/VoterRollSection.tsx
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
-import { Search, Download, X, Users, UserCheck, Layers, ChevronLeft, ChevronRight, Loader2, ShieldAlert } from 'lucide-react';
+import React, { useState, useEffect, useMemo, useRef, useDeferredValue, useCallback } from 'react';
+import { useWindowVirtualizer } from '@tanstack/react-virtual';
+import { Search, Download, X, Users, UserCheck, Layers, Loader2, ShieldAlert } from 'lucide-react';
+
+type VoterRow = [string, string, string, string, string, string, string, string];
 
 interface VoterRollPayload {
   parts: string[];
   partCounts: Record<string, number>;
   total: number;
-  // [part, sno, epic, name, rel, hno, age, gender]
-  rows: [string, string, string, string, string, string, string, string][];
+  rows: VoterRow[];
 }
 
 interface VoterRollSectionProps {
@@ -18,7 +21,32 @@ interface VoterRollSectionProps {
 }
 
 const memoryCache: Record<string, VoterRollPayload> = {};
-const PAGE_SIZE = 100;
+
+const VoterTableRow = React.memo(({ row }: { row: VoterRow }) => (
+  <tr style={{ cursor: 'default' }}>
+    <td>
+      <span className="dk-badge dk-badge-warn">Part {row[0]}</span>
+    </td>
+    <td className="dk-mono">{row[1] || '—'}</td>
+    <td className="dk-mono" style={{ fontWeight: 600, color: 'var(--dk-primary)' }}>
+      {row[2]}
+    </td>
+    <td style={{ fontWeight: 600 }}>{row[3]}</td>
+    <td>{row[4]}</td>
+    <td className="dk-mono">{row[5]}</td>
+    <td className="dk-mono">{row[6] || '—'}</td>
+    <td>
+      <span
+        className={`dk-status ${
+          row[7] === 'Male' ? 'dk-status-ok' : row[7] === 'Female' ? 'dk-status-warn' : ''
+        }`}
+      >
+        {row[7]}
+      </span>
+    </td>
+  </tr>
+));
+VoterTableRow.displayName = 'VoterTableRow';
 
 export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRollSectionProps) {
   const [payload, setPayload] = useState<VoterRollPayload | null>(() => memoryCache[dataUrl] || null);
@@ -28,8 +56,9 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
   const [selectedPart, setSelectedPart] = useState<string>('All');
   const [genderFilter, setGenderFilter] = useState<string>('All');
   const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [page, setPage] = useState(1);
+  const deferredSearch = useDeferredValue(search);
+
+  const tableContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -68,17 +97,7 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
     setSelectedPart('All');
     setGenderFilter('All');
     setSearch('');
-    setDebouncedSearch('');
-    setPage(1);
   }, [dataUrl]);
-
-  useEffect(() => {
-    const t = setTimeout(() => {
-      setDebouncedSearch(search.trim().toLowerCase());
-      setPage(1);
-    }, 200);
-    return () => clearTimeout(t);
-  }, [search]);
 
   const stats = useMemo(() => {
     if (!payload) return { total: 0, male: 0, female: 0, parts: 0 };
@@ -99,35 +118,32 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
 
   const filteredRows = useMemo(() => {
     if (!payload) return [];
-    const q = debouncedSearch;
+    const q = deferredSearch.trim().toLowerCase();
     return payload.rows.filter((r) => {
       if (selectedPart !== 'All' && r[0] !== selectedPart) return false;
       if (genderFilter !== 'All' && r[7] !== genderFilter) return false;
       if (!q) return true;
       return (
-        r[3].toLowerCase().includes(q) || // Name
-        r[2].toLowerCase().includes(q) || // EPIC No
-        r[4].toLowerCase().includes(q) || // Relation Name
-        r[5].toLowerCase().includes(q) || // House No
-        r[1] === q                        // Serial No
+        r[3].toLowerCase().includes(q) ||
+        r[2].toLowerCase().includes(q) ||
+        r[4].toLowerCase().includes(q) ||
+        r[5].toLowerCase().includes(q) ||
+        r[1] === q
       );
     });
-  }, [payload, selectedPart, genderFilter, debouncedSearch]);
+  }, [payload, selectedPart, genderFilter, deferredSearch]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const pageRows = useMemo(() => {
-    const start = (currentPage - 1) * PAGE_SIZE;
-    return filteredRows.slice(start, start + PAGE_SIZE);
-  }, [filteredRows, currentPage]);
+  const rowVirtualizer = useWindowVirtualizer({
+    count: filteredRows.length,
+    estimateSize: () => 52,
+    overscan: 14,
+    scrollMargin: tableContainerRef.current?.offsetTop ?? 0,
+  });
 
-  const exportCSV = () => {
+  const exportCSV = useCallback(() => {
     const headers = ['Part No', 'Serial No', 'EPIC No', 'Name', 'Relation Name', 'House Number', 'Age', 'Gender'];
     const esc = (v: string) => `"${String(v || '').replace(/"/g, '""')}"`;
-    const csv = [
-      headers.join(','),
-      ...filteredRows.map((r) => r.map(esc).join(',')),
-    ].join('\n');
+    const csv = [headers.join(','), ...filteredRows.map((r) => r.map(esc).join(','))].join('\n');
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
@@ -135,7 +151,7 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-  };
+  }, [filteredRows, title, selectedPart]);
 
   if (loading) {
     return (
@@ -157,12 +173,26 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
     );
   }
 
+  const virtualItems = rowVirtualizer.getVirtualItems();
+  const paddingTop = virtualItems.length > 0 ? Math.max(0, virtualItems[0].start - rowVirtualizer.options.scrollMargin) : 0;
+  const paddingBottom =
+    virtualItems.length > 0
+      ? Math.max(
+          0,
+          rowVirtualizer.getTotalSize() -
+            (virtualItems[virtualItems.length - 1].end - rowVirtualizer.options.scrollMargin)
+        )
+      : 0;
+
   return (
     <div>
       <div className="dk-page-header dk-flex-between">
         <div>
           <h1>{title}</h1>
-          <p>{subtitle} · {filteredRows.length.toLocaleString('en-IN')} of {payload.total.toLocaleString('en-IN')} voters shown</p>
+          <p>
+            {subtitle} · {filteredRows.length.toLocaleString('en-IN')} of {payload.total.toLocaleString('en-IN')} voters
+            shown
+          </p>
         </div>
         <button className="dk-btn dk-btn-secondary" onClick={exportCSV}>
           <Download size={18} /> Export CSV
@@ -171,7 +201,13 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
 
       {/* KPI Summary Cards */}
       <div className="dk-kpi-row" style={{ marginBottom: 24 }}>
-        <div className="dk-liquid dk-kpi-card" onClick={() => { setSelectedPart('All'); setGenderFilter('All'); }}>
+        <div
+          className="dk-liquid dk-kpi-card"
+          onClick={() => {
+            setSelectedPart('All');
+            setGenderFilter('All');
+          }}
+        >
           <div className="dk-kpi-top">
             <span className="dk-eyebrow">Total Voters</span>
             <Users size={18} color="var(--dk-ink)" />
@@ -179,7 +215,10 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
           <div className="dk-kpi-value">{stats.total.toLocaleString('en-IN')}</div>
         </div>
 
-        <div className="dk-liquid dk-kpi-card" onClick={() => setGenderFilter(genderFilter === 'Male' ? 'All' : 'Male')}>
+        <div
+          className="dk-liquid dk-kpi-card"
+          onClick={() => setGenderFilter(genderFilter === 'Male' ? 'All' : 'Male')}
+        >
           <div className="dk-kpi-top">
             <span className="dk-eyebrow">Male Voters</span>
             <UserCheck size={18} color="var(--dk-emerald)" />
@@ -187,7 +226,10 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
           <div className="dk-kpi-value">{stats.male.toLocaleString('en-IN')}</div>
         </div>
 
-        <div className="dk-liquid dk-kpi-card" onClick={() => setGenderFilter(genderFilter === 'Female' ? 'All' : 'Female')}>
+        <div
+          className="dk-liquid dk-kpi-card"
+          onClick={() => setGenderFilter(genderFilter === 'Female' ? 'All' : 'Female')}
+        >
           <div className="dk-kpi-top">
             <span className="dk-eyebrow">Female Voters</span>
             <UserCheck size={18} color="#2563eb" />
@@ -200,7 +242,10 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
             <span className="dk-eyebrow">Booths / Parts</span>
             <Layers size={18} color="var(--dk-amber)" />
           </div>
-          <div className="dk-kpi-value">{stats.parts} <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--dk-ink-muted)' }}>(97–122)</span></div>
+          <div className="dk-kpi-value">
+            {stats.parts}{' '}
+            <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--dk-ink-muted)' }}>(97–122)</span>
+          </div>
         </div>
       </div>
 
@@ -227,7 +272,7 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
               <button
                 key={g}
                 className={genderFilter === g ? 'is-active' : ''}
-                onClick={() => { setGenderFilter(g); setPage(1); }}
+                onClick={() => setGenderFilter(g)}
               >
                 {g}
               </button>
@@ -238,7 +283,7 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
             className="dk-select"
             style={{ width: 190, height: 38, padding: '0 14px' }}
             value={selectedPart}
-            onChange={(e) => { setSelectedPart(e.target.value); setPage(1); }}
+            onChange={(e) => setSelectedPart(e.target.value)}
           >
             <option value="All">All Parts ({payload.total.toLocaleString('en-IN')})</option>
             {payload.parts.map((p) => (
@@ -251,7 +296,11 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
           {(selectedPart !== 'All' || genderFilter !== 'All' || search) && (
             <button
               className="dk-btn dk-btn-ghost"
-              onClick={() => { setSelectedPart('All'); setGenderFilter('All'); setSearch(''); setPage(1); }}
+              onClick={() => {
+                setSelectedPart('All');
+                setGenderFilter('All');
+                setSearch('');
+              }}
             >
               Reset
             </button>
@@ -259,85 +308,53 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
         </div>
       </div>
 
-      {/* Voters Table */}
-      <div className="dk-table-container">
+      {/* Virtualized Voters Table */}
+      <div className="dk-table-container" ref={tableContainerRef}>
         <table className="dk-table">
           <thead>
             <tr>
-              <th style={{ width: 85 }}>Part</th>
+              <th style={{ width: 95 }}>Part</th>
               <th style={{ width: 85 }}>S.No</th>
-              <th style={{ width: 140 }}>EPIC No</th>
+              <th style={{ width: 145 }}>EPIC No</th>
               <th>Voter Name</th>
               <th>Relation Name</th>
               <th>House No</th>
               <th style={{ width: 75 }}>Age</th>
-              <th style={{ width: 100 }}>Gender</th>
+              <th style={{ width: 105 }}>Gender</th>
             </tr>
           </thead>
           <tbody>
-            {pageRows.length === 0 ? (
+            {filteredRows.length === 0 ? (
               <tr>
                 <td colSpan={8} style={{ textAlign: 'center', padding: 48, color: 'var(--dk-ink-muted)' }}>
                   No matching voters found.
                 </td>
               </tr>
             ) : (
-              pageRows.map((r, idx) => (
-                <tr key={`${r[0]}-${r[1]}-${r[2]}-${idx}`} style={{ cursor: 'default' }}>
-                  <td><span className="dk-badge dk-badge-warn">Part {r[0]}</span></td>
-                  <td className="dk-mono">{r[1] || '—'}</td>
-                  <td className="dk-mono" style={{ fontWeight: 600, color: 'var(--dk-primary)' }}>{r[2]}</td>
-                  <td style={{ fontWeight: 600 }}>{r[3]}</td>
-                  <td>{r[4]}</td>
-                  <td className="dk-mono">{r[5]}</td>
-                  <td className="dk-mono">{r[6] || '—'}</td>
-                  <td>
-                    <span
-                      className={`dk-status ${
-                        r[7] === 'Male' ? 'dk-status-ok' : r[7] === 'Female' ? 'dk-status-warn' : ''
-                      }`}
-                    >
-                      {r[7]}
-                    </span>
-                  </td>
-                </tr>
-              ))
+              <>
+                {paddingTop > 0 && (
+                  <tr aria-hidden="true">
+                    <td colSpan={8} style={{ height: paddingTop, padding: 0, border: 0 }} />
+                  </tr>
+                )}
+                {virtualItems.map((virtualRow) => {
+                  const r = filteredRows[virtualRow.index];
+                  return (
+                    <VoterTableRow
+                      key={`${r[0]}-${r[1]}-${r[2]}-${virtualRow.index}`}
+                      row={r}
+                    />
+                  );
+                })}
+                {paddingBottom > 0 && (
+                  <tr aria-hidden="true">
+                    <td colSpan={8} style={{ height: paddingBottom, padding: 0, border: 0 }} />
+                  </tr>
+                )}
+              </>
             )}
           </tbody>
         </table>
-
-        {/* Pagination Bar */}
-        {filteredRows.length > PAGE_SIZE && (
-          <div
-            className="dk-load-more"
-            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 24px' }}
-          >
-            <span className="dk-muted-text">
-              Showing {((currentPage - 1) * PAGE_SIZE + 1).toLocaleString('en-IN')}–
-              {Math.min(currentPage * PAGE_SIZE, filteredRows.length).toLocaleString('en-IN')} of{' '}
-              {filteredRows.length.toLocaleString('en-IN')}
-            </span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <button
-                className="dk-btn dk-btn-secondary"
-                disabled={currentPage <= 1}
-                onClick={() => { setPage((p) => Math.max(1, p - 1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-              >
-                <ChevronLeft size={16} /> Prev
-              </button>
-              <span style={{ fontSize: 13, fontWeight: 600, padding: '0 8px' }}>
-                Page {currentPage} of {totalPages}
-              </span>
-              <button
-                className="dk-btn dk-btn-secondary"
-                disabled={currentPage >= totalPages}
-                onClick={() => { setPage((p) => Math.min(totalPages, p + 1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-              >
-                Next <ChevronRight size={16} />
-              </button>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );
