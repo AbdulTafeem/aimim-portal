@@ -6,9 +6,10 @@ import {
   signSessionToken,
 } from '@/lib/session';
 
-const attempts = new Map<string, { count: number; resetAt: number }>();
-const WINDOW_MS = 10 * 60 * 1000;
-const MAX_ATTEMPTS = 8;
+// Track ONLY failed attempts per IP so shared office Wi-Fi team logins never get blocked
+const failedAttempts = new Map<string, { count: number; resetAt: number }>();
+const WINDOW_MS = 10 * 60 * 1000; // 10 minutes
+const MAX_FAILED_ATTEMPTS = 15;
 
 function getClientIp(req: NextRequest): string {
   const forwarded = req.headers.get('x-forwarded-for');
@@ -16,25 +17,35 @@ function getClientIp(req: NextRequest): string {
   return req.headers.get('x-real-ip') || 'unknown';
 }
 
-function isRateLimited(ip: string): boolean {
+function isBlocked(ip: string): boolean {
   const now = Date.now();
-  const entry = attempts.get(ip);
-  if (!entry || now > entry.resetAt) {
-    attempts.set(ip, { count: 1, resetAt: now + WINDOW_MS });
+  const entry = failedAttempts.get(ip);
+  if (!entry) return false;
+  if (now > entry.resetAt) {
+    failedAttempts.delete(ip);
     return false;
   }
-  entry.count += 1;
-  return entry.count > MAX_ATTEMPTS;
+  return entry.count >= MAX_FAILED_ATTEMPTS;
+}
+
+function recordFailure(ip: string): void {
+  const now = Date.now();
+  const entry = failedAttempts.get(ip);
+  if (!entry || now > entry.resetAt) {
+    failedAttempts.set(ip, { count: 1, resetAt: now + WINDOW_MS });
+  } else {
+    entry.count += 1;
+  }
 }
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
 
-  if (isRateLimited(ip)) {
+  if (isBlocked(ip)) {
     return NextResponse.json(
       {
         status: 'rate_limited',
-        message: 'Too many login attempts. Please wait 10 minutes and try again.',
+        message: 'Too many failed attempts. Please wait 10 minutes and try again.',
       },
       { status: 429 }
     );
@@ -87,6 +98,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (result.status !== 'success') {
+    recordFailure(ip);
     return NextResponse.json(
       {
         status: 'unauthorized',
@@ -96,7 +108,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  attempts.delete(ip);
+  // Clear failure counter on valid login
+  failedAttempts.delete(ip);
 
   const token = await signSessionToken(operatorName);
   const response = NextResponse.json({
