@@ -1,81 +1,142 @@
 // components/mobile/MobilePending.tsx
 'use client';
 
-import React, { useEffect, useRef } from 'react';
-import { m, AnimatePresence } from 'framer-motion';
-import { Bell, ShieldCheck } from 'lucide-react';
-import { RecordItem } from '../../lib/utils';
-import { GlassSurface } from '../LiquidGlass';
-import SwipeRow from '../SwipeRow';
-import { SPRING_SNAPPY, listItemVariants, stagger } from '../../lib/motion';
-import { Avatar, StatusPill } from './MobileShared';
+import React, { useEffect, useMemo, useRef } from 'react';
+import {
+  MessageCircle,
+  Check,
+  CheckCircle2,
+  Loader2,
+  ChevronRight,
+} from 'lucide-react';
+import {
+  RecordItem,
+  normalizeStatus,
+  normalizeForm,
+  cleanPhoneNumber,
+} from '../../lib/utils';
+import { Button, Card } from '../UIComponents';
+import { StatusPill } from './MobileShared';
 
 interface MobilePendingProps {
   pendingDms: RecordItem[];
   loading: boolean;
   visibleCount: number;
   setVisibleCount: React.Dispatch<React.SetStateAction<number>>;
+  isWritingDmId: string | null;
   onSelectRecord: (item: RecordItem) => void;
   onWhatsApp: (item: RecordItem, e?: React.MouseEvent) => void;
   onMarkSent: (item: RecordItem, markState: boolean) => void;
 }
 
-const MobilePendingRowItem = React.memo(
+const TEMPLATE_GROUPS: {
+  key: 'Approved' | 'Rejected' | 'Pending';
+  header: string;
+}[] = [
+  { key: 'Approved', header: 'Approval Announcement' },
+  { key: 'Rejected', header: 'Correction Request' },
+  { key: 'Pending', header: 'Review Underway Update' },
+];
+
+const PendingDmRow = React.memo(
   ({
     item,
-    index,
+    isWriting,
     onSelect,
     onWhatsApp,
     onMarkSent,
   }: {
     item: RecordItem;
-    index: number;
+    isWriting: boolean;
     onSelect: (item: RecordItem) => void;
     onWhatsApp: (item: RecordItem, e?: React.MouseEvent) => void;
     onMarkSent: (item: RecordItem, markState: boolean) => void;
   }) => {
+    const phoneData = cleanPhoneNumber(item.phone);
+    const canContact = phoneData.isValid && !item.doNotContact;
+    const formLabel = normalizeForm(item.type);
+    const subParts = [
+      item.locality,
+      formLabel !== 'Unknown' ? formLabel : null,
+      item.refId !== '—' ? item.refId : null,
+    ].filter(Boolean);
+
     return (
-      <m.div
-        layout="position"
-        variants={listItemVariants}
-        custom={index}
-        initial={index < 8 ? 'hidden' : false}
-        animate="visible"
-        exit="exit"
-      >
-        <SwipeRow item={item} onSelect={onSelect} onWhatsApp={onWhatsApp} onMarkSent={onMarkSent}>
-          <Avatar name={item.worker} size={46} />
-          <div className="body">
-            <h4>{item.name}</h4>
-            <small>{item.locality}</small>
+      <div className="ios-dm-row m-row-item">
+        <button
+          type="button"
+          className="ios-dm-row__top"
+          onClick={() => onSelect(item)}
+          aria-label={`Open details for ${item.name}`}
+        >
+          <div className="ios-dm-row__info">
+            <div className="ios-dm-row__name">{item.name}</div>
+            <div className="ios-dm-row__sub">{subParts.join(' · ')}</div>
           </div>
-          <div className="end">
+          <div className="ios-dm-row__right">
             <StatusPill status={item.status} />
+            <ChevronRight
+              size={18}
+              style={{ color: 'var(--ink-tertiary)' }}
+              aria-hidden="true"
+            />
           </div>
-        </SwipeRow>
-      </m.div>
+        </button>
+
+        <div className="ios-dm-row__actions">
+          <Button
+            type="button"
+            variant="primary"
+            block
+            disabled={!canContact || isWriting}
+            onClick={(e) => onWhatsApp(item, e)}
+          >
+            <MessageCircle size={18} />
+            <span>Send on WhatsApp</span>
+          </Button>
+
+          <Button
+            type="button"
+            variant="secondary"
+            block
+            disabled={isWriting}
+            onClick={() => onMarkSent(item, true)}
+          >
+            {isWriting ? (
+              <Loader2 size={18} className="animate-spin" />
+            ) : (
+              <>
+                <Check size={18} />
+                <span>Mark sent</span>
+              </>
+            )}
+          </Button>
+        </div>
+      </div>
     );
   },
   (prev, next) =>
     prev.item.id === next.item.id &&
     prev.item.name === next.item.name &&
-    prev.item.locality === next.item.locality &&
+    prev.item.refId === next.item.refId &&
     prev.item.status === next.item.status &&
-    prev.item.dmSent === next.item.dmSent &&
-    prev.item.worker === next.item.worker &&
+    prev.item.locality === next.item.locality &&
+    prev.item.type === next.item.type &&
     prev.item.phone === next.item.phone &&
     prev.item.doNotContact === next.item.doNotContact &&
+    prev.isWriting === next.isWriting &&
     prev.onSelect === next.onSelect &&
     prev.onWhatsApp === next.onWhatsApp &&
     prev.onMarkSent === next.onMarkSent
 );
-MobilePendingRowItem.displayName = 'MobilePendingRowItem';
+PendingDmRow.displayName = 'PendingDmRow';
 
 function MobilePendingComponent({
   pendingDms,
   loading,
   visibleCount,
   setVisibleCount,
+  isWritingDmId,
   onSelectRecord,
   onWhatsApp,
   onMarkSent,
@@ -98,103 +159,75 @@ function MobilePendingComponent({
     return () => observer.disconnect();
   }, [hasMore, setVisibleCount]);
 
-  return (
-    <m.div
-      key="pending"
-      initial={{ opacity: 0, y: 10, scale: 0.985 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.985 }}
-      transition={SPRING_SNAPPY}
-      className="m-stack"
-    >
-      <GlassSurface
-        variant="card"
-        className="m-card reveal"
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 16,
-          borderColor: 'rgba(239,68,68,0.4)',
-          boxShadow: '0 4px 12px rgba(239,68,68,0.1)',
-        }}
-      >
-        <div
-          style={{
-            width: 56,
-            height: 56,
-            borderRadius: '50%',
-            background: 'rgba(239,68,68,0.1)',
-            display: 'grid',
-            placeItems: 'center',
-            color: '#ef4444',
-          }}
-        >
-          <Bell size={26} />
-        </div>
-        <div>
-          <h2 style={{ fontSize: 24, fontWeight: 800 }}>Action desk</h2>
-          <span style={{ fontSize: 13, fontWeight: 800, color: '#ef4444' }}>
-            {pendingDms.length} updates pending
-          </span>
-        </div>
-      </GlassSurface>
+  const groupedSections = useMemo(() => {
+    const slice = pendingDms.slice(0, visibleCount);
+    const buckets: Record<'Approved' | 'Rejected' | 'Pending', RecordItem[]> = {
+      Approved: [],
+      Rejected: [],
+      Pending: [],
+    };
+    for (let i = 0; i < slice.length; i++) {
+      const item = slice[i];
+      const st = normalizeStatus(item.status) as 'Approved' | 'Rejected' | 'Pending';
+      buckets[st].push(item);
+    }
+    return TEMPLATE_GROUPS.map((g) => ({
+      ...g,
+      items: buckets[g.key],
+    })).filter((g) => g.items.length > 0);
+  }, [pendingDms, visibleCount]);
 
-      {pendingDms.length === 0 && !loading ? (
-        <GlassSurface
-          variant="card"
-          className="m-card reveal"
-          style={{ alignItems: 'center', textAlign: 'center', padding: '40px 20px' }}
-          {...stagger(1)}
-        >
-          <div
-            style={{
-              width: 80,
-              height: 80,
-              borderRadius: '50%',
-              background: '#fff',
-              border: '1px solid #e5e7eb',
-              display: 'grid',
-              placeItems: 'center',
-              color: '#10b981',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
-              marginBottom: 12,
-            }}
-          >
-            <ShieldCheck size={42} />
+  if (pendingDms.length === 0 && !loading) {
+    return (
+      <div className="ios-m-stack">
+        <Card className="ios-dm-empty">
+          <div className="ios-dm-empty__icon" aria-hidden="true">
+            <CheckCircle2 size={32} />
           </div>
-          <h3 style={{ fontSize: 24, fontWeight: 800 }}>Inbox zero</h3>
-          <p style={{ color: 'var(--ink-3)', maxWidth: 260 }}>
-            Every applicant is caught up with their status updates.
+          <h2>All caught up</h2>
+          <p className="caption">
+            Every applicant has received their latest Voter ID status update.
           </p>
-        </GlassSurface>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <AnimatePresence mode="popLayout" initial={false}>
-            {pendingDms.slice(0, visibleCount).map((item, i) => (
-              <MobilePendingRowItem
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="ios-m-stack">
+      {groupedSections.map((group) => (
+        <section key={group.key} className="ios-group-wrap">
+          <div className="ios-group-header">
+            {group.header} ({group.items.length})
+          </div>
+          <div className="ios-grouped-list">
+            {group.items.map((item) => (
+              <PendingDmRow
                 key={item.id}
                 item={item}
-                index={i}
+                isWriting={isWritingDmId === item.id}
                 onSelect={onSelectRecord}
                 onWhatsApp={onWhatsApp}
                 onMarkSent={onMarkSent}
               />
             ))}
-          </AnimatePresence>
-          {hasMore && (
-            <div ref={sentinelRef} className="load-more">
-              <button
-                className="btn btn-block"
-                style={{ maxWidth: 340 }}
-                onClick={() => setVisibleCount((prev) => prev + 30)}
-              >
-                Load more
-              </button>
-            </div>
-          )}
+          </div>
+        </section>
+      ))}
+
+      {hasMore && (
+        <div ref={sentinelRef} className="load-more">
+          <Button
+            type="button"
+            variant="secondary"
+            block
+            onClick={() => setVisibleCount((prev) => prev + 30)}
+          >
+            Load more ({pendingDms.length - visibleCount} remaining)
+          </Button>
         </div>
       )}
-    </m.div>
+    </div>
   );
 }
 

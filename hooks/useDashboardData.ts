@@ -1,4 +1,4 @@
-// hooks/useDashboardData.ts
+﻿// hooks/useDashboardData.ts
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
@@ -10,11 +10,8 @@ import {
   norm,
 } from '../lib/utils';
 
-export const API_SCRIPT_URL =
-  'https://script.google.com/macros/s/AKfycbyGPzFyBWn1YETl7m6OM0rMgCVpKcVtZQD-iUfAfeypL00kxF7L96vIq0mKuH9JHhlN_w/exec';
-
 export function useDashboardData(
-  sessionToken: string,
+  _sessionToken: string,
   onUnauthorized: () => void,
   onSyncRecords?: (fresh: RecordItem[]) => void
 ) {
@@ -104,7 +101,10 @@ export function useDashboardData(
       abortControllerRef.current = new AbortController();
 
       try {
-        const res = await fetch(`${API_SCRIPT_URL}?key=${encodeURIComponent(sessionToken)}`, {
+        const res = await fetch('/api/votes', {
+          method: 'GET',
+          credentials: 'same-origin',
+          cache: 'no-store',
           signal: abortControllerRef.current.signal,
         });
         if (res.status === 401) {
@@ -127,7 +127,7 @@ export function useDashboardData(
         }
 
         const json = JSON.parse(jsonText);
-        if (json.status === 'error' && json.message === 'Unauthorized') {
+        if (json?.status === 'unauthorized') {
           onUnauthorizedRef.current();
           return null;
         }
@@ -157,7 +157,7 @@ export function useDashboardData(
       }
       return null;
     },
-    [sessionToken, parseDataFromHeader]
+    [parseDataFromHeader]
   );
 
   useEffect(() => {

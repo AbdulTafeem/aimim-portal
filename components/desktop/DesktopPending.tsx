@@ -3,9 +3,7 @@
 
 import React from 'react';
 import {
-  ShieldCheck,
-  Search,
-  X,
+  CheckCircle2,
   ChevronDown,
   Loader2,
   MessageCircle,
@@ -18,6 +16,7 @@ import {
   cleanPhoneNumber,
 } from '../../lib/utils';
 import { DkStatusPill } from './DesktopShared';
+import { Badge, Button, Card, SearchField } from '../UIComponents';
 
 interface DesktopPendingProps {
   pendingDms: RecordItem[];
@@ -61,149 +60,257 @@ function DesktopPendingComponent({
   onViewFullRecord,
 }: DesktopPendingProps) {
   return (
-    <div className="dk-pending">
+    <div>
       <div className="dk-page-header">
         <h1>Action desk</h1>
-        <p>{pendingDms.length} applicants waiting for status updates</p>
+        <p className="tabular-nums">{pendingDms.length} applicants awaiting status updates</p>
       </div>
 
       {pendingDms.length === 0 && !loading ? (
-        <div className="dk-empty-state dk-liquid">
-          <div className="dk-empty-icon" style={{ color: 'var(--dk-emerald)' }}>
-            <ShieldCheck size={36} />
-          </div>
-          <h3>Inbox zero</h3>
-          <p>Every applicant is caught up with their status updates.</p>
-        </div>
+        <Card
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            textAlign: 'center',
+            padding: 48,
+            gap: 12,
+          }}
+        >
+          <CheckCircle2 size={36} style={{ color: 'var(--status-ok)' }} />
+          <h2>All caught up</h2>
+          <p className="caption">Every applicant has received their latest status update.</p>
+        </Card>
       ) : (
-        <div className="dk-split-view dk-3-pane">
-          <div className="dk-split-left dk-liquid dk-pane-filters">
-            <div className="dk-split-header">
-              <h3>Filters</h3>
+        <div className="dk-split-view">
+          {/* Pane 1: Ward Filter List */}
+          <div className="dk-split-pane" style={{ width: 240, flexShrink: 0 }}>
+            <div
+              style={{
+                padding: '14px 16px',
+                borderBottom: '1px solid var(--divider)',
+                fontSize: 12,
+                fontWeight: 600,
+                textTransform: 'uppercase',
+                letterSpacing: '0.04em',
+                color: 'var(--ink-secondary)',
+              }}
+            >
+              Wards
             </div>
             <div className="dk-queue-list">
-              <div
+              <button
+                type="button"
                 className={`dk-queue-item ${pendingWardFilter === 'All' ? 'is-active' : ''}`}
+                style={{ width: '100%', textAlign: 'left' }}
                 onClick={() => setPendingWardFilter('All')}
               >
-                <div className="dk-queue-info">
-                  <b>All Wards</b>
-                </div>
-                <span className="dk-badge dk-badge-warn">{pendingDms.length}</span>
-              </div>
+                <span style={{ fontSize: 14, fontWeight: 600 }}>All Wards</span>
+                <Badge tone="pending">{pendingDms.length}</Badge>
+              </button>
               {pendingWards.map((ward) => {
                 const count = pendingDms.filter((d) => d.locality === ward).length;
                 return (
-                  <div
+                  <button
                     key={ward}
+                    type="button"
                     className={`dk-queue-item ${pendingWardFilter === ward ? 'is-active' : ''}`}
+                    style={{ width: '100%', textAlign: 'left' }}
                     onClick={() => setPendingWardFilter(ward)}
                   >
-                    <div className="dk-queue-info">
-                      <b>{ward}</b>
-                    </div>
-                    <span className="dk-badge dk-badge-warn">{count}</span>
-                  </div>
+                    <span
+                      style={{
+                        fontSize: 14,
+                        fontWeight: 600,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                      }}
+                    >
+                      {ward}
+                    </span>
+                    <Badge tone="neutral">{count}</Badge>
+                  </button>
                 );
               })}
             </div>
           </div>
 
-          <div className="dk-split-left dk-liquid dk-pane-list">
+          {/* Pane 2: Applicant Queue */}
+          <div className="dk-split-pane" style={{ width: 320, flexShrink: 0 }}>
             <div
-              className="dk-split-header"
-              style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12 }}
+              style={{
+                padding: 12,
+                borderBottom: '1px solid var(--divider)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8,
+              }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <h3>Queue</h3>
-                <span className="dk-badge dk-badge-warn">{filteredPendingDms.length} pending</span>
+                <span
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 600,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.04em',
+                    color: 'var(--ink-secondary)',
+                  }}
+                >
+                  Queue
+                </span>
+                <Badge tone="pending">{filteredPendingDms.length}</Badge>
               </div>
-              <div className="dk-search-box" style={{ maxWidth: '100%' }}>
-                <Search size={16} />
-                <input
-                  type="text"
-                  placeholder="Search..."
-                  value={pendingSearch}
-                  onChange={(e) => setPendingSearch(e.target.value)}
-                  style={{ height: 36, fontSize: 13 }}
-                />
-                {pendingSearch && (
-                  <button className="dk-clear-btn" onClick={() => setPendingSearch('')}>
-                    <X size={14} />
-                  </button>
-                )}
-              </div>
+              <SearchField
+                value={pendingSearch}
+                onChange={setPendingSearch}
+                placeholder="Search queue"
+                ariaLabel="Search pending DMs"
+              />
             </div>
+
             <div className="dk-queue-list">
               {filteredPendingDms.length === 0 ? (
-                <div style={{ padding: 24, textAlign: 'center', color: 'var(--dk-ink-muted)' }}>
+                <div style={{ padding: 24, textAlign: 'center' }} className="caption">
                   No matches found.
                 </div>
               ) : (
                 filteredPendingDms.map((item) => (
-                  <div
+                  <button
                     key={item.id}
+                    type="button"
                     className={`dk-queue-item ${activePendingDm?.id === item.id ? 'is-active' : ''}`}
+                    style={{ width: '100%', textAlign: 'left' }}
                     onClick={() => setActivePendingDm(item)}
                   >
-                    <div className="dk-queue-info">
-                      <b>{item.name}</b>
-                      <span>{item.locality}</span>
+                    <div style={{ minWidth: 0 }}>
+                      <div
+                        style={{
+                          fontSize: 14,
+                          fontWeight: 600,
+                          color: 'var(--ink-primary)',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
+                        {item.name}
+                      </div>
+                      <div className="fine-print">{item.locality}</div>
                     </div>
                     <DkStatusPill status={item.status} />
-                  </div>
+                  </button>
                 ))
               )}
             </div>
           </div>
 
-          <div className="dk-split-right dk-pane-preview">
+          {/* Pane 3: Message Preview & Actions */}
+          <div className="dk-split-pane" style={{ flex: 1, padding: 24 }}>
             {activePendingDm ? (
-              <div key={activePendingDm.id} className="dk-liquid dk-preview-card">
-                <div className="dk-preview-header">
-                  <h2>{activePendingDm.name}</h2>
-                  <div className="dk-preview-meta">
-                    <span className="dk-mono">Ref: {activePendingDm.refId}</span>
-                    <span>Ward: {activePendingDm.locality}</span>
+              <div
+                key={activePendingDm.id}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  height: '100%',
+                  gap: 20,
+                }}
+              >
+                <div
+                  style={{
+                    paddingBottom: 16,
+                    borderBottom: '1px solid var(--divider)',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 6 }}>
+                    <h2 style={{ fontSize: 24 }}>{activePendingDm.name}</h2>
                     <DkStatusPill status={activePendingDm.status} />
+                  </div>
+                  <div className="caption tabular-nums">
+                    Ref: {activePendingDm.refId} · Ward: {activePendingDm.locality}
                   </div>
                 </div>
 
-                <div className="dk-preview-body">
-                  <label className="dk-label">Communication Template</label>
-                  <div className="dk-select-wrap">
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12, flex: 1, overflowY: 'auto' }}>
+                  <label htmlFor="dk-pending-template" className="ios-group-header" style={{ padding: 0 }}>
+                    Communication Template
+                  </label>
+                  <div style={{ position: 'relative' }}>
                     <select
-                      className="dk-select"
+                      id="dk-pending-template"
                       value={msgTemplate}
                       onChange={(e) => setMsgTemplate(e.target.value)}
+                      style={{
+                        width: '100%',
+                        height: 44,
+                        padding: '0 40px 0 14px',
+                        borderRadius: 'var(--r-md)',
+                        border: '1px solid var(--hairline)',
+                        backgroundColor: 'var(--bg-page)',
+                        color: 'var(--ink-primary)',
+                        fontSize: 14,
+                        appearance: 'none',
+                        WebkitAppearance: 'none',
+                      }}
                     >
                       <option value="auto">Auto-Detect Status</option>
                       <option value="approved">Approval Announcement</option>
                       <option value="rejected">Correction Request</option>
                       <option value="pending">Review Underway Update</option>
                     </select>
-                    <ChevronDown size={18} className="dk-select-icon" />
+                    <ChevronDown
+                      size={16}
+                      style={{
+                        position: 'absolute',
+                        right: 12,
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        color: 'var(--ink-secondary)',
+                        pointerEvents: 'none',
+                      }}
+                    />
                   </div>
 
-                  <div className="dk-msg-box">
-                    <p>{getWhatsAppMessageText(activePendingDm, msgTemplate)}</p>
-                  </div>
+                  <Card style={{ backgroundColor: 'var(--bg-page)', padding: 16 }}>
+                    <p style={{ whiteSpace: 'pre-line', fontSize: 15 }}>
+                      {getWhatsAppMessageText(activePendingDm, msgTemplate)}
+                    </p>
+                  </Card>
 
                   {activePendingDm.rejectReason !== '—' &&
                     isRejected(activePendingDm.status) && (
-                      <div className="dk-alert-box">
-                        <strong>Rejection Reason:</strong> {activePendingDm.rejectReason}
-                      </div>
+                      <Card
+                        style={{
+                          backgroundColor: 'var(--status-bad-bg)',
+                          borderColor: 'transparent',
+                          padding: 16,
+                        }}
+                      >
+                        <div style={{ fontSize: 14, color: 'var(--status-bad)' }}>
+                          <strong>Rejection Reason:</strong> {activePendingDm.rejectReason}
+                        </div>
+                      </Card>
                     )}
                 </div>
 
-                <div className="dk-preview-actions">
+                <div
+                  style={{
+                    paddingTop: 16,
+                    borderTop: '1px solid var(--divider)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                  }}
+                >
                   {verifyingDmId === activePendingDm.id ? (
-                    <div className="dk-verify-box">
-                      <p>Did the message send successfully?</p>
+                    <Card style={{ textAlign: 'center', gap: 12 }}>
+                      <p style={{ fontWeight: 600 }}>Did the message send successfully?</p>
                       <div className="dk-btn-group">
-                        <button
-                          className="dk-btn dk-btn-primary"
+                        <Button
+                          type="button"
+                          variant="primary"
+                          block
                           onClick={() => onExecuteDmSent(activePendingDm, true)}
                           disabled={isWritingDmId === activePendingDm.id}
                         >
@@ -212,32 +319,37 @@ function DesktopPendingComponent({
                           ) : (
                             'Yes, mark sent'
                           )}
-                        </button>
-                        <button
-                          className="dk-btn dk-btn-secondary"
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          block
                           onClick={() => setVerifyingDmId(null)}
                           disabled={isWritingDmId === activePendingDm.id}
                         >
                           Cancel
-                        </button>
+                        </Button>
                       </div>
-                    </div>
+                    </Card>
                   ) : (
                     <>
-                      <button
-                        className="dk-btn dk-btn-primary dk-w-full"
-                        style={{ height: 44, borderRadius: 10 }}
+                      <Button
+                        type="button"
+                        variant="primary"
+                        block
                         onClick={() => onTriggerWhatsApp(activePendingDm)}
                         disabled={
                           activePendingDm.doNotContact ||
                           !cleanPhoneNumber(activePendingDm.phone).isValid
                         }
                       >
-                        <MessageCircle size={20} /> Open in WhatsApp
-                      </button>
-                      <div className="dk-btn-group" style={{ marginTop: 16 }}>
-                        <button
-                          className="dk-btn dk-btn-secondary dk-w-full"
+                        <MessageCircle size={18} /> Open in WhatsApp
+                      </Button>
+                      <div className="dk-btn-group">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          block
                           onClick={() => onExecuteDmSent(activePendingDm, true)}
                           disabled={isWritingDmId === activePendingDm.id}
                         >
@@ -246,22 +358,36 @@ function DesktopPendingComponent({
                           ) : (
                             'Mark sent manually'
                           )}
-                        </button>
-                        <button
-                          className="dk-btn dk-btn-secondary dk-w-full"
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          block
                           onClick={() => onViewFullRecord(activePendingDm)}
                         >
                           View full record
-                        </button>
+                        </Button>
                       </div>
                     </>
                   )}
                 </div>
               </div>
             ) : (
-              <div className="dk-liquid dk-preview-empty">
-                <Info size={32} />
-                <p>Select an applicant from the queue to review and send their update.</p>
+              <div
+                style={{
+                  flex: 1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 12,
+                  textAlign: 'center',
+                }}
+              >
+                <Info size={28} style={{ color: 'var(--ink-secondary)' }} />
+                <p className="caption">
+                  Select an applicant from the queue to review and send their update.
+                </p>
               </div>
             )}
           </div>

@@ -1,0 +1,441 @@
+/* styles/components.css */
+
+/* ==========================================================================
+   BUTTONS
+   ========================================================================== */
+.ios-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 11px 22px;
+  border-radius: var(--r-pill);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.24;
+  letter-spacing: -0.374px;
+  white-space: nowrap;
+  user-select: none;
+  transition: transform 120ms var(--ease-apple), background-color 120ms ease, opacity 120ms ease;
+}
+
+.ios-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.ios-btn:disabled,
+.ios-btn[aria-disabled="true"] {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.ios-btn--primary {
+  background-color: var(--accent);
+  color: var(--ink-on-accent);
+  border: 1px solid transparent;
+}
+
+.ios-btn--primary:active:not(:disabled) {
+  background-color: var(--accent-pressed);
+}
+
+.ios-btn--secondary {
+  background-color: transparent;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}
+
+.ios-btn--secondary:active:not(:disabled) {
+  background-color: var(--accent-soft);
+}
+
+.ios-btn--utility {
+  min-height: 36px;
+  padding: 8px 15px;
+  border-radius: var(--r-sm);
+  background-color: var(--bg-utility-btn);
+  color: var(--ink-utility-btn);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: -0.224px;
+}
+
+.ios-btn--ghost {
+  background-color: transparent;
+  color: var(--accent);
+  padding: 8px 12px;
+}
+
+.ios-btn--block {
+  width: 100%;
+}
+
+/* ==========================================================================
+   ICON BUTTON (44x44 Circular Tap Target)
+   ========================================================================== */
+.ios-icon-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: var(--r-pill);
+  background-color: var(--bg-icon-btn);
+  color: var(--ink-primary);
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  position: relative;
+  transition: transform 120ms var(--ease-apple), opacity 120ms ease;
+}
+
+.ios-icon-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.ios-icon-btn:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   STATUS & INFO BADGES (Pill Shape, 12% Tinted BG)
+   ========================================================================== */
+.ios-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.ios-badge--approved {
+  background-color: var(--status-ok-bg);
+  color: var(--status-ok);
+}
+
+.ios-badge--pending {
+  background-color: var(--status-warn-bg);
+  color: var(--status-warn);
+}
+
+.ios-badge--rejected {
+  background-color: var(--status-bad-bg);
+  color: var(--status-bad);
+}
+
+.ios-badge--neutral {
+  background-color: var(--bg-control);
+  color: var(--ink-secondary);
+}
+
+.ios-badge--accent {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* ==========================================================================
+   APPLE CARDS & iOS GROUPED INSET LISTS
+   ========================================================================== */
+.ios-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+  padding: 16px;
+}
+
+@media (min-width: 768px) {
+  .ios-card {
+    padding: 24px;
+  }
+}
+
+.ios-card--tappable {
+  cursor: pointer;
+  transition: transform 120ms var(--ease-apple);
+}
+
+.ios-card--tappable:active {
+  transform: scale(0.98);
+}
+
+.ios-group-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ios-group-header {
+  padding: 0 16px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-secondary);
+}
+
+.ios-grouped-list {
+  background-color: var(--bg-grouped-row);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+
+.ios-list-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 12px 16px;
+  background-color: var(--bg-grouped-row);
+  color: var(--ink-primary);
+  text-align: left;
+  width: 100%;
+  transition: transform 120ms var(--ease-apple), background-color 120ms ease;
+}
+
+.ios-list-row + .ios-list-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 0;
+  height: 1px;
+  background-color: var(--divider);
+}
+
+.ios-list-row--tappable {
+  cursor: pointer;
+}
+
+.ios-list-row--tappable:active {
+  background-color: var(--bg-control);
+}
+
+.ios-list-row__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ios-list-row__title {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.29;
+  letter-spacing: -0.374px;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ios-list-row__sub {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.43;
+  letter-spacing: -0.224px;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ios-list-row__trailing {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   SEARCH FIELD (Pill, 44px Height, 17px Font Size)
+   ========================================================================== */
+.ios-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  min-height: 44px;
+  width: 100%;
+  border-radius: var(--r-pill);
+  background-color: var(--bg-card);
+  border: 1px solid var(--hairline);
+  padding: 0 12px 0 16px;
+  gap: 8px;
+}
+
+.ios-search:focus-within {
+  border-color: var(--accent);
+}
+
+.ios-search__icon {
+  color: var(--ink-secondary);
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.ios-search__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  outline: none;
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: -0.374px;
+  color: var(--ink-primary);
+}
+
+.ios-search__input::placeholder {
+  color: var(--ink-secondary);
+}
+
+.ios-search__clear {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-pill);
+  background-color: var(--bg-icon-btn);
+  color: var(--ink-secondary);
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   iOS SEGMENTED CONTROL
+   ========================================================================== */
+.ios-seg {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background-color: var(--bg-control);
+  overflow-x: auto;
+  scrollbar-width: none;
+  max-width: 100%;
+}
+
+.ios-seg::-webkit-scrollbar {
+  display: none;
+}
+
+.ios-seg__btn {
+  flex: 1;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: var(--r-pill);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.224px;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  transition: background-color 120ms ease, color 120ms ease, transform 120ms ease;
+}
+
+.ios-seg__btn:active {
+  transform: scale(0.96);
+}
+
+.ios-seg__btn[aria-pressed="true"] {
+  background-color: var(--bg-card);
+  color: var(--ink-primary);
+}
+
+/* ==========================================================================
+   iOS BOTTOM SHEET
+   ========================================================================== */
+.ios-sheet-root {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.ios-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.4);
+}
+
+.ios-sheet-panel {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 560px;
+  max-height: 92dvh;
+  background-color: var(--bg-card);
+  border-top: 1px solid var(--hairline);
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  box-shadow: var(--shadow-float);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ios-sheet-grabber-area {
+  padding: 10px 16px 8px;
+  flex-shrink: 0;
+  touch-action: none;
+}
+
+.ios-sheet-grabber {
+  width: 36px;
+  height: 5px;
+  border-radius: var(--r-pill);
+  background-color: var(--ink-tertiary);
+  opacity: 0.4;
+  margin: 0 auto;
+}
+
+.ios-sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 16px 12px;
+  border-bottom: 1px solid var(--divider);
+  flex-shrink: 0;
+}
+
+.ios-sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px;
+}
+
+.ios-sheet-footer {
+  padding: 12px 16px calc(16px + var(--safe-bottom));
+  border-top: 1px solid var(--divider);
+  background-color: var(--bg-card);
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   SKELETON LOADER (Flat Gray Block + Simple Opacity Pulse)
+   ========================================================================== */
+.ios-skeleton {
+  background-color: var(--bg-control);
+  border-radius: var(--r-lg);
+  animation: ios-skel-fade 1.4s ease-in-out infinite;
+}
+
+@keyframes ios-skel-fade {
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 0.4; }
+}

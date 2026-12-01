@@ -1,805 +1,364 @@
-'use client';
+﻿'use client';
 
-
-
-import React, { useState, useEffect } from 'react';
-
-import { LazyMotion, domAnimation, m, AnimatePresence, useReducedMotion } from 'framer-motion';
-
-import Dashboard from '@/components/Dashboard';
-
+import React, { useState, useEffect, useRef } from 'react';
+import { LazyMotion, domAnimation, m, useReducedMotion } from 'framer-motion';
 import {
-
   KeyRound,
-
-  ArrowRight,
-
   AlertCircle,
-
   Eye,
-
   EyeOff,
-
   Loader2,
-
   RefreshCw,
-
   MessageCircle,
-
   BarChart3,
-
   Phone,
-
   Mail,
-
-  X,
-
 } from 'lucide-react';
-
+import Dashboard from '@/components/Dashboard';
+import { Button, BottomSheet, GroupedList, ListRow } from '@/components/UIComponents';
 import { INFO_CONTENT } from '@/lib/utils';
-
-import { useModalLock, useHistoryModal } from '@/lib/hooks';
-
-import { EASE_OUT_EXPO, backdropVariants, modalVariants } from '@/lib/motion';
-
+import { EASE_OUT_EXPO } from '@/lib/motion';
 import '../styles/login.css';
 
-
-
-const API_SCRIPT_URL =
-
-  'https://script.google.com/macros/s/AKfycbyGPzFyBWn1YETl7m6OM0rMgCVpKcVtZQD-iUfAfeypL00kxF7L96vIq0mKuH9JHhlN_w/exec';
-
-
-
-const MarqueeCards = React.memo(() => (
-
-  <>
-
-    <div className="kl-card">
-
-      <div className="kl-card-icon" aria-hidden="true">
-
-        <RefreshCw size={18} />
-
-      </div>
-
-      <div>
-
-        <h4>Realtime sync</h4>
-
-        <p>Google Sheet updates every 2 minutes</p>
-
-      </div>
-
-    </div>
-
-    <div className="kl-card">
-
-      <div className="kl-card-icon" aria-hidden="true">
-
-        <MessageCircle size={18} />
-
-      </div>
-
-      <div>
-
-        <h4>One-tap WhatsApp DMs</h4>
-
-        <p>Templates for approved, rejected and pending</p>
-
-      </div>
-
-    </div>
-
-    <div className="kl-card">
-
-      <div className="kl-card-icon" aria-hidden="true">
-
-        <BarChart3 size={18} />
-
-      </div>
-
-      <div>
-
-        <h4>Ward-wise tracking</h4>
-
-        <p>Pending and approved counts per ward</p>
-
-      </div>
-
-    </div>
-
-  </>
-
-));
-
-MarqueeCards.displayName = 'MarqueeCards';
-
-
+const FEATURE_CARDS = [
+  {
+    icon: RefreshCw,
+    title: 'Realtime sync',
+    desc: 'Google Sheet updates every 2 minutes',
+  },
+  {
+    icon: MessageCircle,
+    title: 'One-tap WhatsApp DMs',
+    desc: 'Templates for approved, rejected and pending',
+  },
+  {
+    icon: BarChart3,
+    title: 'Ward-wise tracking',
+    desc: 'Pending and approved counts per ward',
+  },
+];
 
 export default function Home() {
-
   const prefersReducedMotion = useReducedMotion();
-
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-
-  const [sessionToken, setSessionToken] = useState<string | null>(null);
-
   const [passkey, setPasskey] = useState('');
-
   const [showPassword, setShowPassword] = useState(false);
-
   const [error, setError] = useState('');
-
   const [isSubmitting, setIsSubmitting] = useState(false);
-
   const [isCheckingSession, setIsCheckingSession] = useState(true);
-
   const [infoModal, setInfoModal] = useState<null | 'terms' | 'privacy' | 'support'>(null);
-
-  const [isTabHidden, setIsTabHidden] = useState(false);
-
   const [currentYear, setCurrentYear] = useState(2026);
-
-
-
-  useModalLock(!!infoModal);
-
-  useHistoryModal(!!infoModal, () => setInfoModal(null));
-
-
+  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-
     setCurrentYear(new Date().getFullYear());
-
-
-
+    // Clear any legacy plaintext passkey from older versions
     try {
-
-      const savedToken = sessionStorage.getItem('aimim_exec_token');
-
-      if (savedToken) {
-
-        setSessionToken(savedToken);
-
-        setIsAuthenticated(true);
-
-      }
-
-    } catch {
-
-      console.warn('Storage access blocked');
-
-    }
-
-    setIsCheckingSession(false);
-
-
-
-    const handleVis = () => setIsTabHidden(document.hidden);
-
-    document.addEventListener('visibilitychange', handleVis);
-
-    return () => document.removeEventListener('visibilitychange', handleVis);
-
-  }, []);
-
-
-
-  const handleLogin = async (e: React.FormEvent) => {
-
-    e.preventDefault();
-
-    setError('');
-
-    const cleanKey = passkey.trim();
-
-    if (!cleanKey) {
-
-      setError('Please enter your authorized passkey');
-
-      return;
-
-    }
-
-    if (isSubmitting) return;
-
-    setIsSubmitting(true);
-
-
-
-    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-
-    const timeoutId = controller ? setTimeout(() => controller.abort(), 15000) : null;
-
-
-
-    try {
-
-      const res = await fetch(`${API_SCRIPT_URL}?key=${encodeURIComponent(cleanKey)}`, {
-
-        redirect: 'follow',
-
-        ...(controller ? { signal: controller.signal } : {}),
-
-      });
-
-      const text = await res.text();
-
-      try {
-
-        const json = JSON.parse(text);
-
-        if (Array.isArray(json) || json?.status === 'success' || Array.isArray(json?.data)) {
-
-          try {
-
-            sessionStorage.setItem('aimim_exec_token', cleanKey);
-
-          } catch {}
-
-          setSessionToken(cleanKey);
-
-          setIsAuthenticated(true);
-
-        } else {
-
-          setError('Invalid executive passkey. Please try again.');
-
-        }
-
-      } catch {
-
-        setError('Server returned invalid format.');
-
-      }
-
-    } catch (err: any) {
-
-      if (err?.name === 'AbortError') setError('Connection timed out. Check your network.');
-
-      else setError('Connection failed.');
-
-    } finally {
-
-      if (timeoutId) clearTimeout(timeoutId);
-
-      setIsSubmitting(false);
-
-    }
-
-  };
-
-
-
-  const handleLogout = () => {
-
-    try {
-
       sessionStorage.removeItem('aimim_exec_token');
-
     } catch {}
 
-    setSessionToken(null);
+    let active = true;
+    fetch('/api/auth/session', {
+      method: 'GET',
+      credentials: 'same-origin',
+      cache: 'no-store',
+    })
+      .then((res) => {
+        if (!active) return;
+        if (res.ok) {
+          setIsAuthenticated(true);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setIsCheckingSession(false);
+      });
 
-    setIsAuthenticated(false);
+    return () => {
+      active = false;
+    };
+  }, []);
 
-    setPasskey('');
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    const cleanKey = passkey.trim();
+    if (!cleanKey) {
+      setError('Please enter your authorized passkey.');
+      return;
+    }
+    if (isSubmitting) return;
+    setIsSubmitting(true);
 
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 15000) : null;
+
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ passkey: cleanKey }),
+        ...(controller ? { signal: controller.signal } : {}),
+      });
+
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.status === 'success') {
+        setPasskey('');
+        setIsAuthenticated(true);
+      } else if (res.status === 429) {
+        setError(json?.message || 'Too many attempts. Please wait and try again.');
+      } else {
+        setError(json?.message || 'Invalid executive passkey. Please try again.');
+      }
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        setError('Connection timed out. Check your network.');
+      } else {
+        setError('Connection failed. Please try again.');
+      }
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
+      setIsSubmitting(false);
+    }
   };
 
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+      });
+    } catch {}
+    try {
+      sessionStorage.removeItem('aimim_exec_token');
+    } catch {}
+    setIsAuthenticated(false);
+    setPasskey('');
+  };
 
+  const handleInputFocus = () => {
+    setTimeout(() => {
+      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 150);
+  };
 
   if (isCheckingSession) {
-
     return (
-
       <div
-
         style={{
-
           minHeight: '100dvh',
-
           display: 'flex',
-
           alignItems: 'center',
-
           justifyContent: 'center',
-
-          background: '#e9efec',
-
+          backgroundColor: 'var(--bg-page)',
         }}
-
       >
-
-        <Loader2 style={{ width: 36, height: 36, color: '#0f7a56' }} className="animate-spin" />
-
+        <Loader2 style={{ width: 28, height: 28, color: 'var(--accent)' }} className="animate-spin" />
       </div>
-
     );
-
   }
 
-
-
-  if (isAuthenticated && sessionToken) {
-
+  if (isAuthenticated) {
     return (
-
       <LazyMotion features={domAnimation}>
-
-        <Dashboard sessionToken={sessionToken} onLogout={handleLogout} />
-
+        <Dashboard sessionToken="cookie-session" onLogout={handleLogout} />
       </LazyMotion>
-
     );
-
   }
 
-
-
-  const enterAnim = (delay: number, yOffset = 14) =>
-
-    prefersReducedMotion
-
-      ? {}
-
-      : {
-
-          initial: { opacity: 0, y: yOffset },
-
-          animate: { opacity: 1, y: 0 },
-
-          transition: { duration: 0.55, delay, ease: EASE_OUT_EXPO },
-
-        };
-
-
+  const enterProps = prefersReducedMotion
+    ? {}
+    : {
+        initial: { opacity: 0, y: 10 },
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 0.35, ease: EASE_OUT_EXPO },
+      };
 
   return (
-
     <LazyMotion features={domAnimation}>
-
-      <div className={`kl-shell ${isTabHidden ? 'is-paused' : ''}`}>
-
-        {/* LEFT / TOP PANEL */}
-
-        <div className="kl-brand kl-brand-top">
-
-          <div className="kl-bg-img" />
-
-          <div className="kl-bg-overlay" />
-
-          <div className="kl-light-layer">
-
-            <div className="kl-light-warm" />
-
+      <div className="ios-login-shell">
+        <m.main className="ios-login-main" {...enterProps}>
+          {/* Centered App Logo & Apple Large Title */}
+          <div className="ios-login-hero">
+            <div className="ios-login-logo">
+              <img src="/images.jpg" alt="AIMIM Bandlaguda Jagir" width={68} height={68} />
+            </div>
+            <div>
+              <h1 className="ios-login-title">AIMIM Portal</h1>
+              <p className="ios-login-sub">Bandlaguda Jagir · Voter ID Team</p>
+            </div>
           </div>
 
-
-
-          <div className="kl-brand-content">
-
-            <m.div className="kl-brand-logo" {...enterAnim(0.05, 10)}>
-
-              <div className="kl-brand-mark">
-
-                <img src="/images.jpg" alt="Logo" decoding="async" width={36} height={36} />
-
-              </div>
-
-              <div className="kl-brand-text">
-
-                Bandlaguda Jagir<span>Under Shaik Rafeeq Sahab</span>
-
-              </div>
-
-            </m.div>
-
-
-
-            <div>
-
-              <m.h2 className="kl-hero-h2" {...enterAnim(0.12, 16)}>
-
-                Secure Portal.
-
-                <br />
-
-                Realtime Updates.
-
-              </m.h2>
-
-              <m.p className="kl-paragraph" {...enterAnim(0.2, 12)}>
-
-                Access the Voter ID administration dashboard. Designed to process applications swiftly and keep the
-
-                constituency connected.
-
-              </m.p>
-
+          {/* Pill Passkey Input & Primary Pill Continue Button */}
+          <form ref={formRef} onSubmit={handleLogin} className="ios-login-form" noValidate>
+            <div className={`ios-passkey-field ${error ? 'ios-passkey-field--error' : ''}`}>
+              <KeyRound size={18} className="ios-passkey-icon" aria-hidden="true" />
+              <input
+                id="passkey-input"
+                className="ios-passkey-input"
+                type={showPassword ? 'text' : 'password'}
+                placeholder="Executive passkey"
+                aria-label="Executive passkey"
+                value={passkey}
+                onFocus={handleInputFocus}
+                onChange={(e) => {
+                  setPasskey(e.target.value);
+                  if (error) setError('');
+                }}
+                required
+                autoComplete="current-password"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="go"
+              />
+              <button
+                type="button"
+                className="ios-passkey-eye"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide passkey' : 'Show passkey'}
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
             </div>
 
-
-
-            <m.div className="kl-mobile-hide" style={{ marginTop: 'auto' }} {...enterAnim(0.28, 12)}>
-
-              <div className="kl-marquee-wrap">
-
-                <div className="kl-marquee" aria-hidden="true">
-
-                  <MarqueeCards />
-
-                  <MarqueeCards />
-
-                </div>
-
-              </div>
-
-              <div className="kl-footer-block">
-
-                <span className="kl-maintained">Maintained by Tafeem</span>
-
-                <span>&copy; {currentYear} AIMIM Bandlaguda Jagir.</span>
-
-              </div>
-
-            </m.div>
-
-          </div>
-
-        </div>
-
-
-
-        {/* RIGHT / MIDDLE FORM */}
-
-        <div className="kl-auth">
-
-          <div className="absolute inset-0 rounded-[inherit] pointer-events-none p-[1.5px] kl-desktop-hide lg-surface-rim" />
-
-
-
-          <m.div className="kl-form-center relative z-10" {...enterAnim(0.15, 18)}>
-
-            <h1 className="kl-title">Welcome to Team Portal</h1>
-
-            <p className="kl-sub">Enter your executive passkey to carry on.</p>
-
-
-
-            <form onSubmit={handleLogin}>
-
-              <label className="kl-label" htmlFor="passkey-input">
-
-                Executive Passkey
-
-              </label>
-
-              <div className="kl-input-wrap">
-
-                <KeyRound className="kl-input-icon" size={20} />
-
-                <input
-
-                  id="passkey-input"
-
-                  className="kl-input"
-
-                  type={showPassword ? 'text' : 'password'}
-
-                  placeholder="Enter authorized passkey"
-
-                  value={passkey}
-
-                  onChange={(e) => {
-
-                    setPasskey(e.target.value);
-
-                    setError('');
-
-                  }}
-
-                  required
-
-                  autoComplete="current-password"
-
-                  autoCapitalize="off"
-
-                  autoCorrect="off"
-
-                  spellCheck={false}
-
-                  enterKeyHint="go"
-
-                />
-
-                <button
-
-                  className="kl-eye-btn"
-
-                  type="button"
-
-                  onClick={() => setShowPassword(!showPassword)}
-
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-
-                >
-
-                  {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-
-                </button>
-
-              </div>
-
-
-
+            <div className="ios-login-error-slot" aria-live="polite">
               {error && (
-
-                <div className="kl-error" role="alert">
-
-                  <AlertCircle size={16} /> {error}
-
-                </div>
-
+                <span className="ios-login-error" role="alert">
+                  <AlertCircle size={15} aria-hidden="true" />
+                  <span>{error}</span>
+                </span>
               )}
+            </div>
 
+            <Button type="submit" variant="primary" block disabled={isSubmitting}>
+              {isSubmitting ? (
+                <Loader2 size={20} className="animate-spin" />
+              ) : (
+                'Continue'
+              )}
+            </Button>
+          </form>
 
+          {/* Horizontal Scroll-Snap Feature Cards (CSS Only) */}
+          <section aria-label="Portal highlights" className="ios-login-cards">
+            {FEATURE_CARDS.map((card) => {
+              const Icon = card.icon;
+              return (
+                <div key={card.title} className="ios-login-card">
+                  <div className="ios-login-card__icon" aria-hidden="true">
+                    <Icon size={18} />
+                  </div>
+                  <div>
+                    <h2 className="ios-login-card__title">{card.title}</h2>
+                    <p className="ios-login-card__desc">{card.desc}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+        </m.main>
 
-              <button className="kl-btn-submit" type="submit" disabled={isSubmitting}>
-
-                {isSubmitting ? (
-
-                  <Loader2 className="kl-spin" size={20} />
-
-                ) : (
-
-                  <>
-
-                    Access Portal <ArrowRight size={20} strokeWidth={2.5} />
-
-                  </>
-
-                )}
-
-              </button>
-
-            </form>
-
-          </m.div>
-
-
-
-          <div className="kl-auth-footer relative z-10">
-
-            <button type="button" onClick={() => setInfoModal('terms')}>
-
+        {/* Minimal Apple Footer */}
+        <footer className="ios-login-footer">
+          <div className="ios-login-links">
+            <button type="button" className="ios-login-link-btn" onClick={() => setInfoModal('terms')}>
               Terms
-
             </button>
-
-            <button type="button" onClick={() => setInfoModal('privacy')}>
-
+            <button type="button" className="ios-login-link-btn" onClick={() => setInfoModal('privacy')}>
               Privacy
-
             </button>
-
-            <button type="button" onClick={() => setInfoModal('support')}>
-
+            <button type="button" className="ios-login-link-btn" onClick={() => setInfoModal('support')}>
               Support
-
             </button>
-
           </div>
-
-        </div>
-
+          <p className="ios-login-copy">
+            Under Shaik Rafeeq Sahab · Maintained by Tafeem · &copy; {currentYear} AIMIM Bandlaguda Jagir
+          </p>
+        </footer>
       </div>
 
-
-
-      <AnimatePresence>
-
-        {infoModal && (
-
-          <m.div
-
-            className="kl-modal-back"
-
-            variants={backdropVariants}
-
-            initial="hidden"
-
-            animate="visible"
-
-            exit="exit"
-
-            onClick={() => setInfoModal(null)}
-
-            role="dialog"
-
-            aria-modal="true"
-
-            aria-label={INFO_CONTENT[infoModal].title}
-
-          >
-
-            <m.div
-
-              className="kl-modal"
-
-              variants={modalVariants}
-
-              initial="hidden"
-
-              animate="visible"
-
-              exit="exit"
-
-              onClick={(e) => e.stopPropagation()}
-
-            >
-
-              <div className="kl-modal__header">
-
-                <h2 className="kl-modal__title">{INFO_CONTENT[infoModal].title}</h2>
-
-                <button
-
-                  type="button"
-
-                  className="kl-modal__close"
-
-                  onClick={() => setInfoModal(null)}
-
-                  aria-label="Close modal"
-
-                >
-
-                  <X size={20} />
-
-                </button>
-
-              </div>
-
-
-
-              <div className="kl-modal__body">
-
-                {infoModal === 'support' && (
-
-                  <>
-
-                    <p className="kl-modal__intro">{INFO_CONTENT.support.intro}</p>
-
-                    <div className="kl-contact-card">
-
-                      <p>
-
-                        <strong>Name:</strong> {INFO_CONTENT.support.contact.name}
-
-                      </p>
-
-                      <p>
-
-                        <strong>Phone:</strong> {INFO_CONTENT.support.contact.phone}
-
-                      </p>
-
-                      <p>
-
-                        <strong>Email:</strong> {INFO_CONTENT.support.contact.email}
-
-                      </p>
-
-                    </div>
-
-                    <a
-
-                      href={`tel:+91${INFO_CONTENT.support.contact.phone}`}
-
-                      className="kl-modal__btn kl-modal__btn-secondary"
-
-                    >
-
-                      <Phone size={18} /> Call Tafeem
-
-                    </a>
-
-                    <a
-
-                      href={INFO_CONTENT.support.waLink}
-
-                      target="_blank"
-
-                      rel="noopener noreferrer"
-
-                      className="kl-modal__btn kl-modal__btn-primary"
-
-                    >
-
-                      <MessageCircle size={18} /> WhatsApp
-
-                    </a>
-
-                    <a
-
-                      href={`mailto:${INFO_CONTENT.support.contact.email}?subject=Team%20Portal%20Support`}
-
-                      className="kl-modal__btn kl-modal__btn-secondary"
-
-                    >
-
-                      <Mail size={18} /> Email
-
-                    </a>
-
-                    <p className="kl-modal__muted">{INFO_CONTENT.support.note}</p>
-
-                  </>
-
-                )}
-
-
-
-                {(infoModal === 'terms' || infoModal === 'privacy') && (
-
-                  <>
-
-                    <p className="kl-modal__intro">{INFO_CONTENT[infoModal].intro}</p>
-
-                    {INFO_CONTENT[infoModal].sections?.map((sec, idx) => (
-
-                      <div key={idx} className="kl-modal__section">
-
-                        <h4>{sec.h}</h4>
-
-                        <p>{sec.p}</p>
-
-                      </div>
-
-                    ))}
-
-                    <p className="kl-modal__muted">
-
-                      Last updated: {INFO_CONTENT[infoModal].lastUpdated}
-
-                      <br />
-
-                      <button
-
-                        type="button"
-
-                        className="kl-modal__link"
-
-                        onClick={() => setInfoModal('support')}
-
-                      >
-
-                        Need help? Contact support
-
-                      </button>
-
-                    </p>
-
-                  </>
-
-                )}
-
-              </div>
-
-            </m.div>
-
-          </m.div>
-
+      {/* Info / Contact iOS Bottom Sheet */}
+      <BottomSheet
+        open={!!infoModal}
+        onClose={() => setInfoModal(null)}
+        title={infoModal ? INFO_CONTENT[infoModal].title : ''}
+        ariaLabel={infoModal ? INFO_CONTENT[infoModal].title : 'Information'}
+      >
+        {infoModal === 'support' && (
+          <div className="ios-info-stack">
+            <p className="caption">{INFO_CONTENT.support.intro}</p>
+
+            <GroupedList header="Maintainer Contact">
+              <ListRow title="Name" subtitle={INFO_CONTENT.support.contact.name} />
+              <ListRow
+                title="Phone"
+                subtitle={INFO_CONTENT.support.contact.phone}
+                chevron
+                onClick={() => {
+                  window.location.href = `tel:+91${INFO_CONTENT.support.contact.phone}`;
+                }}
+              />
+              <ListRow
+                title="Email"
+                subtitle={INFO_CONTENT.support.contact.email}
+                chevron
+                onClick={() => {
+                  window.location.href = `mailto:${INFO_CONTENT.support.contact.email}?subject=Team%20Portal%20Support`;
+                }}
+              />
+            </GroupedList>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <a
+                href={INFO_CONTENT.support.waLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ios-btn ios-btn--primary ios-btn--block"
+              >
+                <MessageCircle size={18} /> Message on WhatsApp
+              </a>
+              <a
+                href={`tel:+91${INFO_CONTENT.support.contact.phone}`}
+                className="ios-btn ios-btn--secondary ios-btn--block"
+              >
+                <Phone size={18} /> Call Tafeem
+              </a>
+              <a
+                href={`mailto:${INFO_CONTENT.support.contact.email}?subject=Team%20Portal%20Support`}
+                className="ios-btn ios-btn--secondary ios-btn--block"
+              >
+                <Mail size={18} /> Send Email
+              </a>
+            </div>
+
+            <p className="fine-print">{INFO_CONTENT.support.note}</p>
+          </div>
         )}
 
-      </AnimatePresence>
-
+        {(infoModal === 'terms' || infoModal === 'privacy') && (
+          <div className="ios-info-stack">
+            <p className="caption">{INFO_CONTENT[infoModal].intro}</p>
+            {INFO_CONTENT[infoModal].sections?.map((sec, idx) => (
+              <div key={idx} className="ios-info-section">
+                <h4>{sec.h}</h4>
+                <p>{sec.p}</p>
+              </div>
+            ))}
+            <p className="fine-print">
+              Last updated: {INFO_CONTENT[infoModal].lastUpdated} ·{' '}
+              <button
+                type="button"
+                onClick={() => setInfoModal('support')}
+                style={{ color: 'var(--accent)', fontWeight: 600 }}
+              >
+                Contact support
+              </button>
+            </p>
+          </div>
+        )}
+      </BottomSheet>
     </LazyMotion>
-
   );
-
-} 
+}

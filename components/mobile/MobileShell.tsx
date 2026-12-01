@@ -1,37 +1,50 @@
 // components/mobile/MobileShell.tsx
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   m,
-  AnimatePresence,
   useScroll,
   useTransform,
   useMotionValue,
+  useMotionValueEvent,
   animate,
-  useReducedMotion,
 } from 'framer-motion';
 import {
   RefreshCw,
-  UserCheck,
   Loader2,
   LayoutDashboard,
   FileText,
   Bell,
-  Layers,
+  BarChart3,
   Users,
   LogOut,
   ChevronDown,
 } from 'lucide-react';
 import { RecordItem, normalizeStatus } from '../../lib/utils';
-import { GlassSurface } from '../LiquidGlass';
-import { SPRING_SNAPPY, backdropVariants, sheetVariants } from '../../lib/motion';
+import {
+  Button,
+  IconButton,
+  BottomSheet,
+  SegmentedControl,
+  GroupedList,
+  ListRow,
+  Skeleton,
+} from '../UIComponents';
+import { Avatar, todayLabel, greetingFor } from './MobileShared';
 import MobileOverview, { MobileMetricsSummary } from './MobileOverview';
 import MobileRecords from './MobileRecords';
 import MobilePending from './MobilePending';
 import MobileAnalytics, { MobileAnalyticsMetrics } from './MobileAnalytics';
 
-const MOBILE_TABS = ['Overview', 'Records', 'Pending DMs', 'Analytics'];
+const MOBILE_TABS = [
+  { id: 'Overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'Records', label: 'Records', icon: FileText },
+  { id: 'Pending DMs', label: 'DMs', icon: Bell },
+  { id: 'Analytics', label: 'Analytics', icon: BarChart3 },
+];
+
+type ThemePref = 'system' | 'light' | 'dark';
 
 interface MobileShellProps {
   loading: boolean;
@@ -97,6 +110,7 @@ export default function MobileShell({
   selectedRecord,
   setSelectedRecord,
   executeDmSentWrite,
+  isWritingDmId,
   triggerWhatsAppFlow,
   metricsSummary,
   analyticsMetrics,
@@ -132,25 +146,53 @@ export default function MobileShell({
   performLogout,
   recordSheetNode,
 }: MobileShellProps) {
-  const prefersReducedMotion = useReducedMotion();
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [themePref, setThemePref] = useState<ThemePref>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem('aimim_theme');
+        if (saved === 'light' || saved === 'dark') return saved;
+      } catch {}
+    }
+    return 'system';
+  });
 
-  // Scroll-driven header condensing + large title collapse (transform & opacity only)
+  const applyTheme = (next: ThemePref) => {
+    setThemePref(next);
+    try {
+      const root = document.documentElement;
+      root.classList.remove('light', 'dark');
+      if (next === 'system') {
+        localStorage.removeItem('aimim_theme');
+      } else {
+        root.classList.add(next);
+        localStorage.setItem('aimim_theme', next);
+      }
+    } catch {}
+  };
+
+  // Single scroll listener: collapses 34px large title into 17px centered header title
   const { scrollY } = useScroll();
-  const headerOpacity = useTransform(scrollY, [0, 60], [0, 1]);
-  const titleY = useTransform(scrollY, [0, 48], [0, -14]);
-  const titleOpacity = useTransform(scrollY, [0, 48], [1, 0]);
+  const inlineTitleOpacity = useTransform(scrollY, [24, 52], [0, 1]);
+  const largeTitleOpacity = useTransform(scrollY, [0, 44], [1, 0]);
+  const largeTitleY = useTransform(scrollY, [0, 44], [0, -8]);
 
-  // Finger-following Pull-to-Refresh (attached once via refs)
+  useMotionValueEvent(scrollY, 'change', (latest) => {
+    const nextScrolled = latest > 24;
+    setIsScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
+  });
+
+  // Finger-following Pull-to-Refresh (transform + opacity only)
   const ptrY = useMotionValue(-56);
-  const ptrOpacity = useTransform(ptrY, [-56, -12, 16], [0, 0.7, 1]);
-  const ptrScale = useTransform(ptrY, [-56, 16], [0.8, 1]);
+  const ptrOpacity = useTransform(ptrY, [-56, -12, 16], [0, 0.75, 1]);
+  const ptrScale = useTransform(ptrY, [-56, 16], [0.85, 1]);
 
   const blockedRef = useRef(false);
   const fetchDataRef = useRef(fetchData);
 
   useEffect(() => {
-    blockedRef.current = isModalOpen || !!selectedRecord;
-  }, [isModalOpen, selectedRecord]);
+    blockedRef.current = isModalOpen || !!selectedRecord || showUserMenu;
+  }, [isModalOpen, selectedRecord, showUserMenu]);
 
   useEffect(() => {
     fetchDataRef.current = fetchData;
@@ -179,8 +221,7 @@ export default function MobileShell({
       }
       const delta = e.touches[0].clientY - startY;
       if (delta > 0) {
-        // Rubber-band resistance
-        const damped = Math.min(28, -56 + delta * 0.45);
+        const damped = Math.min(24, -56 + delta * 0.45);
         ptrY.set(damped);
       }
     };
@@ -191,12 +232,12 @@ export default function MobileShell({
       pulling = false;
       startY = 0;
       if (reached) {
-        animate(ptrY, 12, { type: 'spring', stiffness: 400, damping: 30 });
+        animate(ptrY, 10, { type: 'spring', stiffness: 400, damping: 35 });
         fetchDataRef.current().finally(() => {
-          animate(ptrY, -56, { duration: 0.25 });
+          animate(ptrY, -56, { duration: 0.2 });
         });
       } else {
-        animate(ptrY, -56, { duration: 0.2 });
+        animate(ptrY, -56, { duration: 0.18 });
       }
     };
 
@@ -220,409 +261,367 @@ export default function MobileShell({
     formTypeFilter !== 'All' ||
     rejectFilter !== 'All';
 
+  const headerTitle = activeTab === 'Pending DMs' ? 'DMs' : activeTab;
+
   return (
     <>
       {recordSheetNode}
 
-      <GlassSurface as="header" variant="bar" className="m-header">
-        <m.div
-          style={{
-            opacity: headerOpacity,
-            position: 'absolute',
-            inset: 0,
-            background: 'rgba(255,255,255,0.65)',
-            pointerEvents: 'none',
-          }}
-        />
-        <div className="m-header-in">
-          <div className="brand">
-            <div className="brand-mark">
-              <img src="/images.jpg" alt="Logo" />
-            </div>
-            <div className="brand-text">
-              <b>Bandlaguda Jagir</b>
-              <span>Under Shaik Rafeeq Sahab</span>
+      {/* Top Navigation Bar (Frosted Blur Layer #1) */}
+      <header className={`ios-m-header ios-frosted ${isScrolled ? 'is-scrolled' : ''}`}>
+        <div className="ios-m-header__bar">
+          <div className="ios-m-header__left">
+            <div className="ios-m-header__logo">
+              <img src="/images.jpg" alt="AIMIM" width={28} height={28} />
             </div>
           </div>
-          <div className="btns">
-            <button className="icon-btn" onClick={() => fetchData()} aria-label="Refresh">
+
+          <m.div style={{ opacity: inlineTitleOpacity }} className="ios-m-header__inline-title">
+            {headerTitle}
+          </m.div>
+
+          <div className="ios-m-header__actions">
+            <IconButton label="Refresh data" onClick={() => fetchData()}>
               <RefreshCw size={18} className={loading ? 'animate-spin' : ''} />
-            </button>
-            <button className="icon-btn" onClick={() => setShowUserMenu(true)} aria-label="Member options">
-              <UserCheck size={18} />
+            </IconButton>
+            <button
+              type="button"
+              onClick={() => setShowUserMenu(true)}
+              aria-label="Account and settings"
+              style={{
+                width: 44,
+                height: 44,
+                display: 'grid',
+                placeItems: 'center',
+              }}
+            >
+              <Avatar name={firstName} size={32} />
             </button>
           </div>
         </div>
-      </GlassSurface>
+      </header>
 
-      <main className="m-main">
-        {/* Finger-tracking PTR Pill */}
+      {/* Main Content */}
+      <main className="ios-m-main">
+        {/* Pull-to-refresh indicator */}
         <m.div
           aria-hidden="true"
+          className="ios-m-ptr"
           style={{
-            position: 'fixed',
-            top: 'calc(76px + env(safe-area-inset-top, 0px))',
-            left: '50%',
             x: '-50%',
             y: ptrY,
             opacity: ptrOpacity,
             scale: ptrScale,
-            zIndex: 90,
-            pointerEvents: 'none',
           }}
         >
-          <GlassSurface
-            variant="chip"
-            className="lg-scrim"
-            style={{ padding: '8px 16px', display: 'flex', alignItems: 'center', gap: 8 }}
-          >
-            <Loader2 size={16} className="animate-spin text-emerald-600" />
-            <span style={{ fontWeight: 800, fontSize: 13 }}>Syncing</span>
-          </GlassSurface>
+          <Loader2 size={16} className="animate-spin" style={{ color: 'var(--accent)' }} />
+          <span>Syncing</span>
         </m.div>
 
-        <AnimatePresence mode="wait">
-          {showSkeleton ? (
-            <m.div
-              key="skeleton"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="m-stack"
-            >
-              <div className="skeleton" style={{ minHeight: 220 }} />
-              <div className="skeleton" />
-              <div className="skeleton" />
-            </m.div>
-          ) : activeTab === 'Overview' ? (
-            <MobileOverview
-              firstName={firstName}
-              metrics={metricsSummary}
-              pct={pct}
-              titleY={titleY}
-              titleOpacity={titleOpacity}
-              onGoRecords={goRecords}
-              onNavigateTab={onTabChange}
-            />
-          ) : activeTab === 'Records' ? (
-            <MobileRecords
-              filteredData={filteredData}
-              visibleCount={visibleCount}
-              setVisibleCount={setVisibleCount}
-              search={search}
-              setSearch={setSearch}
-              statusFilter={statusFilter}
-              setStatusFilter={setStatusFilter}
-              hasExtraFilters={hasExtraFilters}
-              onOpenFilters={() => setShowMobileFilters(true)}
-              onSelectRecord={setSelectedRecord}
-              onWhatsApp={triggerWhatsAppFlow}
-              onMarkSent={executeDmSentWrite}
-              titleY={titleY}
-              titleOpacity={titleOpacity}
-            />
-          ) : activeTab === 'Pending DMs' ? (
-            <MobilePending
-              pendingDms={pendingDms}
-              loading={loading}
-              visibleCount={visibleCount}
-              setVisibleCount={setVisibleCount}
-              onSelectRecord={setSelectedRecord}
-              onWhatsApp={triggerWhatsAppFlow}
-              onMarkSent={executeDmSentWrite}
-            />
-          ) : (
-            <MobileAnalytics
-              metrics={analyticsMetrics}
-              pct={pct}
-              onGoRecords={goRecords}
-            />
+        {/* iOS Collapsing Large Title */}
+        <m.div
+          style={{ opacity: largeTitleOpacity, y: largeTitleY }}
+          className="ios-m-large-title-wrap"
+        >
+          {activeTab === 'Overview' && (
+            <div className="ios-m-large-title-eyebrow">{todayLabel()}</div>
           )}
-        </AnimatePresence>
+          <h1 className="ios-m-large-title">
+            {activeTab === 'Overview' ? `${greetingFor()}, ${firstName}` : headerTitle}
+          </h1>
+          {activeTab === 'Records' && (
+            <p className="ios-m-large-sub tabular-nums">
+              {filteredData.length} {filteredData.length === 1 ? 'record' : 'records'}
+            </p>
+          )}
+          {activeTab === 'Pending DMs' && (
+            <p className="ios-m-large-sub tabular-nums">
+              {pendingDms.length} awaiting WhatsApp update
+            </p>
+          )}
+        </m.div>
+
+        {/* Active Tab View (Instant Switch, No Page Slide Animation) */}
+        {showSkeleton ? (
+          <div className="ios-m-stack">
+            <Skeleton height={168} />
+            <Skeleton height={120} />
+            <Skeleton height={180} />
+          </div>
+        ) : activeTab === 'Overview' ? (
+          <MobileOverview
+            firstName={firstName}
+            metrics={metricsSummary}
+            wardSummaries={wardSummaries}
+            pct={pct}
+            titleY={largeTitleY}
+            titleOpacity={largeTitleOpacity}
+            onGoRecords={goRecords}
+            onNavigateTab={onTabChange}
+          />
+        ) : activeTab === 'Records' ? (
+          <MobileRecords
+            filteredData={filteredData}
+            visibleCount={visibleCount}
+            setVisibleCount={setVisibleCount}
+            search={search}
+            setSearch={setSearch}
+            statusFilter={statusFilter}
+            setStatusFilter={setStatusFilter}
+            hasExtraFilters={hasExtraFilters}
+            onOpenFilters={() => setShowMobileFilters(true)}
+            onSelectRecord={setSelectedRecord}
+            onWhatsApp={triggerWhatsAppFlow}
+            onMarkSent={executeDmSentWrite}
+            titleY={largeTitleY}
+            titleOpacity={largeTitleOpacity}
+          />
+        ) : activeTab === 'Pending DMs' ? (
+          <MobilePending
+            pendingDms={pendingDms}
+            loading={loading}
+            visibleCount={visibleCount}
+            setVisibleCount={setVisibleCount}
+            isWritingDmId={isWritingDmId}
+            onSelectRecord={setSelectedRecord}
+            onWhatsApp={triggerWhatsAppFlow}
+            onMarkSent={executeDmSentWrite}
+          />
+        ) : (
+          <MobileAnalytics
+            metrics={analyticsMetrics}
+            pct={pct}
+            onGoRecords={goRecords}
+          />
+        )}
       </main>
 
-      <GlassSurface as="nav" variant="pill" className="dock" aria-label="Primary">
-        {MOBILE_TABS.map((tab) => (
-          <button
-            key={tab}
-            className="dock-item"
-            onClick={() => onTabChange(tab)}
-            aria-current={activeTab === tab ? 'page' : undefined}
-          >
-            {activeTab === tab && (
-              <m.span
-                layoutId={prefersReducedMotion ? undefined : 'dock-pill'}
-                className="dock-pill"
-                transition={SPRING_SNAPPY}
-              />
-            )}
-            <span style={{ position: 'relative', zIndex: 10 }}>
-              {tab === 'Overview' ? (
-                <LayoutDashboard size={22} />
-              ) : tab === 'Records' ? (
-                <FileText size={22} />
-              ) : tab === 'Pending DMs' ? (
-                <Bell size={22} />
-              ) : (
-                <Layers size={22} />
-              )}
-              {tab === 'Pending DMs' && pendingDms.length !== 0 && (
-                <i
-                  style={{
-                    position: 'absolute',
-                    top: -4,
-                    right: -4,
-                    width: 10,
-                    height: 10,
-                    background: '#ef4444',
-                    borderRadius: '50%',
-                    border: '2px solid #fff',
-                  }}
-                />
-              )}
-            </span>
-            <span style={{ position: 'relative', zIndex: 10, marginTop: 2 }}>
-              {tab === 'Pending DMs' ? 'DMs' : tab}
-            </span>
-          </button>
-        ))}
-      </GlassSurface>
+      {/* Bottom Tab Bar (49px + Safe Area Bottom, Frosted Blur Layer #2) */}
+      <nav className="ios-tabbar ios-frosted" aria-label="Primary tabs">
+        {MOBILE_TABS.map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              className="ios-tabbar__item"
+              onClick={() => onTabChange(tab.id)}
+              aria-current={active ? 'page' : undefined}
+            >
+              <span className="ios-tabbar__icon-wrap">
+                <Icon size={24} strokeWidth={active ? 2.25 : 1.75} />
+                {tab.id === 'Pending DMs' && pendingDms.length > 0 && (
+                  <span className="ios-tabbar__badge">
+                    {pendingDms.length > 99 ? '99+' : pendingDms.length}
+                  </span>
+                )}
+              </span>
+              <span className="ios-tabbar__label">{tab.label}</span>
+            </button>
+          );
+        })}
+      </nav>
 
-      {/* Mobile Filters Sheet */}
-      <AnimatePresence>
-        {showMobileFilters && (
-          <div
-            className="overlay"
-            style={{ zIndex: 9400, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Filters"
-          >
-            <m.div
-              className="overlay-back"
-              variants={backdropVariants}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-              onClick={() => setShowMobileFilters(false)}
-            />
-            <GlassSurface
-              variant="sheet"
-              className="panel-sheet"
-              variants={sheetVariants}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-              drag="y"
-              dragConstraints={{ top: 0 }}
-              dragElastic={0.35}
-              onDragEnd={(_, info) => {
-                if (info.velocity.y > 200 || info.offset.y > 100) setShowMobileFilters(false);
+      {/* Filters Bottom Sheet */}
+      <BottomSheet
+        open={showMobileFilters}
+        onClose={() => setShowMobileFilters(false)}
+        title="Filters"
+        headerAction={
+          hasExtraFilters ? (
+            <button
+              type="button"
+              onClick={() => {
+                resetFilters();
+                setShowMobileFilters(false);
+              }}
+              style={{
+                color: 'var(--accent)',
+                fontSize: 14,
+                fontWeight: 600,
+                minHeight: 44,
+                padding: '0 8px',
               }}
             >
-              <div className="grabber" />
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-                <h3 style={{ fontSize: 22, fontWeight: 800, margin: 0 }}>Filters</h3>
-                <button
-                  type="button"
-                  style={{
-                    color: 'var(--emerald)',
-                    fontWeight: 700,
-                    background: 'none',
-                    border: 'none',
-                    fontSize: 14,
-                    cursor: 'pointer',
-                    padding: 0,
-                  }}
-                  onClick={() => {
-                    resetFilters();
-                    setShowMobileFilters(false);
-                  }}
-                >
-                  Clear all
-                </button>
-              </div>
-
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 16,
-                  maxHeight: '60dvh',
-                  overflowY: 'auto',
-                  paddingBottom: 16,
-                }}
-              >
-                <div>
-                  <label className="label-sm">Form Type</label>
-                  <div className="seg" style={{ display: 'flex', width: '100%' }}>
-                    {['All', 'Form 6', 'Form 8'].map((ft) => (
-                      <button
-                        key={ft}
-                        type="button"
-                        style={{ flex: 1 }}
-                        aria-pressed={formTypeFilter === ft}
-                        onClick={() => setFormTypeFilter(ft)}
-                      >
-                        {ft}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="label-sm">Date Applied</label>
-                  <div className="select">
-                    <select
-                      className="lg-scrim"
-                      value={dateFilter}
-                      onChange={(e) => setDateFilter(e.target.value)}
-                    >
-                      <option value="All">All Dates</option>
-                      <option value="Today">Today</option>
-                      <option value="Last 7 Days">Last 7 Days</option>
-                      <option value="Last 30 Days">Last 30 Days</option>
-                    </select>
-                    <ChevronDown size={20} />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="label-sm">Ward</label>
-                  <div className="select">
-                    <select
-                      className="lg-scrim"
-                      value={selectedWard}
-                      onChange={(e) => setSelectedWard(e.target.value)}
-                    >
-                      <option value="All">All Wards</option>
-                      {wardSummaries.map((w) => (
-                        <option key={w.name} value={w.name}>
-                          {w.name}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown size={20} />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="label-sm">Team Member</label>
-                  <div className="select">
-                    <select
-                      className="lg-scrim"
-                      value={selectedWorker}
-                      onChange={(e) => setSelectedWorker(e.target.value)}
-                    >
-                      <option value="All">All Members</option>
-                      {uniqueTeamMembers.map((member) => (
-                        <option key={member} value={member}>
-                          {member}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown size={20} />
-                  </div>
-                </div>
-
-                {statusFilter === 'Rejected' && (
-                  <div>
-                    <label className="label-sm">Reject Reason</label>
-                    <div className="select">
-                      <select
-                        className="lg-scrim"
-                        value={rejectFilter}
-                        onChange={(e) => setRejectFilter(e.target.value)}
-                      >
-                        <option value="All">All Reasons</option>
-                        {Array.from(
-                          new Set<string>(
-                            data
-                              .filter((d) => normalizeStatus(d.status) === 'Rejected' && d.rejectReason !== '—')
-                              .map((d) => d.rejectReason.trim())
-                          )
-                        )
-                          .sort()
-                          .map((r: string) => (
-                            <option key={r} value={r}>
-                              {r.length > 25 ? r.slice(0, 25) + '...' : r}
-                            </option>
-                          ))}
-                      </select>
-                      <ChevronDown size={20} />
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setShowMobileFilters(false)}
-                className="btn btn-primary btn-block"
-                style={{ marginTop: 12 }}
-              >
-                Show {filteredData.length} results
-              </button>
-            </GlassSurface>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* Mobile User Menu Sheet */}
-      <AnimatePresence>
-        {showUserMenu && (
-          <div
-            className="overlay"
-            style={{ zIndex: 9500, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}
+              Reset
+            </button>
+          ) : undefined
+        }
+        footer={
+          <Button
+            variant="primary"
+            block
+            onClick={() => setShowMobileFilters(false)}
           >
-            <m.div
-              className="overlay-back"
-              variants={backdropVariants}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-              onClick={() => setShowUserMenu(false)}
+            Show {filteredData.length} results
+          </Button>
+        }
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="ios-field-group">
+            <span className="ios-field-label">Form Type</span>
+            <SegmentedControl
+              options={['All', 'Form 6', 'Form 8']}
+              value={formTypeFilter}
+              onChange={setFormTypeFilter}
+              ariaLabel="Form type filter"
             />
-            <GlassSurface
-              variant="sheet"
-              className="panel-sheet"
-              variants={sheetVariants}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-            >
-              <div className="grabber" />
-              <h3 style={{ fontSize: 22, fontWeight: 800, textAlign: 'left', marginBottom: 20 }}>
-                Profile Options
-              </h3>
-              <button
-                onClick={() => {
-                  setShowIdentityPicker(true);
-                  setShowUserMenu(false);
-                }}
-                className="btn btn-block btn-start"
-                style={{ background: 'rgba(255,255,255,0.8)', borderColor: '#d1d5db', marginBottom: 12 }}
-              >
-                <Users size={18} /> Change Member
-              </button>
-              <button
-                onClick={() => {
-                  performLogout();
-                  setShowUserMenu(false);
-                }}
-                className="btn btn-block btn-start"
-                style={{
-                  background: 'rgba(239,68,68,0.1)',
-                  color: '#ef4444',
-                  borderColor: 'rgba(239,68,68,0.3)',
-                }}
-              >
-                <LogOut size={18} /> Log out
-              </button>
-            </GlassSurface>
           </div>
-        )}
-      </AnimatePresence>
+
+          <div className="ios-field-group">
+            <label htmlFor="m-filter-ward" className="ios-field-label">
+              Ward
+            </label>
+            <div className="ios-select-wrap">
+              <select
+                id="m-filter-ward"
+                className="ios-select"
+                value={selectedWard}
+                onChange={(e) => setSelectedWard(e.target.value)}
+              >
+                <option value="All">All Wards</option>
+                {wardSummaries.map((w) => (
+                  <option key={w.name} value={w.name}>
+                    {w.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={18} className="ios-select-chevron" />
+            </div>
+          </div>
+
+          <div className="ios-field-group">
+            <label htmlFor="m-filter-worker" className="ios-field-label">
+              Team Member
+            </label>
+            <div className="ios-select-wrap">
+              <select
+                id="m-filter-worker"
+                className="ios-select"
+                value={selectedWorker}
+                onChange={(e) => setSelectedWorker(e.target.value)}
+              >
+                <option value="All">All Members</option>
+                {uniqueTeamMembers.map((member) => (
+                  <option key={member} value={member}>
+                    {member}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={18} className="ios-select-chevron" />
+            </div>
+          </div>
+
+          <div className="ios-field-group">
+            <label htmlFor="m-filter-date" className="ios-field-label">
+              Date Applied
+            </label>
+            <div className="ios-select-wrap">
+              <select
+                id="m-filter-date"
+                className="ios-select"
+                value={dateFilter}
+                onChange={(e) => setDateFilter(e.target.value)}
+              >
+                <option value="All">All Dates</option>
+                <option value="Today">Today</option>
+                <option value="Last 7 Days">Last 7 Days</option>
+                <option value="Last 30 Days">Last 30 Days</option>
+              </select>
+              <ChevronDown size={18} className="ios-select-chevron" />
+            </div>
+          </div>
+
+          {statusFilter === 'Rejected' && (
+            <div className="ios-field-group">
+              <label htmlFor="m-filter-reject" className="ios-field-label">
+                Rejection Reason
+              </label>
+              <div className="ios-select-wrap">
+                <select
+                  id="m-filter-reject"
+                  className="ios-select"
+                  value={rejectFilter}
+                  onChange={(e) => setRejectFilter(e.target.value)}
+                >
+                  <option value="All">All Reasons</option>
+                  {Array.from(
+                    new Set<string>(
+                      data
+                        .filter(
+                          (d) =>
+                            normalizeStatus(d.status) === 'Rejected' &&
+                            d.rejectReason !== '—'
+                        )
+                        .map((d) => d.rejectReason.trim())
+                    )
+                  )
+                    .sort()
+                    .map((r: string) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                </select>
+                <ChevronDown size={18} className="ios-select-chevron" />
+              </div>
+            </div>
+          )}
+        </div>
+      </BottomSheet>
+
+      {/* User Menu & Appearance Bottom Sheet */}
+      <BottomSheet
+        open={showUserMenu}
+        onClose={() => setShowUserMenu(false)}
+        title="Account"
+        ariaLabel="Account and settings"
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <GroupedList header="Signed In Member">
+            <ListRow
+              leading={<Avatar name={firstName} size={36} />}
+              title={firstName}
+              subtitle="Bandlaguda Jagir · Voter ID Team"
+            />
+          </GroupedList>
+
+          <div className="ios-field-group">
+            <span className="ios-field-label">Appearance</span>
+            <SegmentedControl
+              value={themePref}
+              onChange={(v) => applyTheme(v as ThemePref)}
+              ariaLabel="Appearance theme"
+              options={[
+                { label: 'System', value: 'system' },
+                { label: 'Light', value: 'light' },
+                { label: 'Dark', value: 'dark' },
+              ]}
+            />
+          </div>
+
+          <GroupedList header="Session">
+            <ListRow
+              leading={<Users size={20} style={{ color: 'var(--accent)' }} />}
+              title="Switch Member"
+              chevron
+              onClick={() => {
+                setShowUserMenu(false);
+                setShowIdentityPicker(true);
+              }}
+            />
+            <ListRow
+              leading={<LogOut size={20} style={{ color: 'var(--status-bad)' }} />}
+              title={<span style={{ color: 'var(--status-bad)' }}>Log out</span>}
+              onClick={() => {
+                setShowUserMenu(false);
+                performLogout();
+              }}
+            />
+          </GroupedList>
+        </div>
+      </BottomSheet>
     </>
   );
 }

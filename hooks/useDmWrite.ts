@@ -1,9 +1,8 @@
-// hooks/useDmWrite.ts
+﻿// hooks/useDmWrite.ts
 'use client';
 
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { RecordItem } from '../lib/utils';
-import { API_SCRIPT_URL } from './useDashboardData';
 
 interface UseDmWriteOptions {
   sessionToken: string;
@@ -16,7 +15,6 @@ interface UseDmWriteOptions {
 }
 
 export function useDmWrite({
-  sessionToken,
   activeIdentity,
   setData,
   fetchData,
@@ -53,7 +51,6 @@ export function useDmWrite({
 
       try {
         const payload = {
-          key: sessionToken,
           rowIndex: item.rowIndex,
           nameCheck: item.name,
           phoneCheck: item.phone,
@@ -62,9 +59,10 @@ export function useDmWrite({
           dmSentValue: markState ? 'YES' : '',
         };
 
-        const res = await fetch(API_SCRIPT_URL, {
+        const res = await fetch('/api/votes', {
           method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -114,7 +112,6 @@ export function useDmWrite({
     },
     [
       activeIdentity,
-      sessionToken,
       setData,
       fetchData,
       triggerToast,

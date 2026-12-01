@@ -1,141 +1,402 @@
 // components/UIComponents.tsx
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { m, AnimatePresence, useDragControls } from 'framer-motion';
+import { Search, X, ChevronRight } from 'lucide-react';
+import { useModalLock, useHistoryModal } from '../lib/hooks';
+import { backdropVariants, sheetVariants } from '../lib/motion';
 
-interface StatCardProps {
-  label: string;
-  value: number | string;
-  type?: 'default' | 'primary';
-  progress?: number;
-  active?: boolean;
-  onClick?: () => void;
+/* ============================================================================
+   1. Button
+   ============================================================================ */
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: 'primary' | 'secondary' | 'utility' | 'ghost';
+  block?: boolean;
 }
 
-export const StatCard = React.memo(
+export const Button = React.memo(
   ({
-    label,
-    value,
-    type = 'default',
-    progress = 0,
-    active = false,
-    onClick,
-  }: StatCardProps) => {
-    const radius = 15;
-    const circumference = 2 * Math.PI * radius;
-    const strokeOffset = circumference * (1 - progress / 100);
-
-    if (type === 'primary') {
-      return (
-        <div
-          onClick={onClick}
-          className={`bg-white/90 border border-white rounded-[32px] p-5 flex items-center justify-between cursor-pointer transition-transform duration-150 active:scale-[0.98] select-none shadow-[0_4px_12px_rgba(0,0,0,0.05),inset_0_1px_1px_rgba(255,255,255,0.9)] ${
-            active ? 'ring-2 ring-emerald-500 bg-white' : ''
-          }`}
-        >
-          <div className="flex items-center gap-4">
-            <div className="relative w-14 h-14 flex items-center justify-center shrink-0">
-              <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
-                <circle
-                  cx="18"
-                  cy="18"
-                  r={radius}
-                  fill="none"
-                  stroke="rgba(16,185,129,0.15)"
-                  strokeWidth="3.5"
-                />
-                <circle
-                  cx="18"
-                  cy="18"
-                  r={radius}
-                  fill="none"
-                  stroke="#10b981"
-                  strokeWidth="3.5"
-                  strokeDasharray={circumference}
-                  strokeDashoffset={strokeOffset}
-                  strokeLinecap="round"
-                  className="transition-[stroke-dashoffset] duration-700 ease-out"
-                />
-              </svg>
-              <span className="absolute text-[11px] font-black text-slate-900">{progress}%</span>
-            </div>
-            <div>
-              <p className="text-[11px] text-emerald-700 font-black uppercase tracking-wider mb-0.5">
-                {label}
-              </p>
-              <h3 className="text-3xl font-black text-slate-900 tracking-tight font-heading">
-                {value}
-              </h3>
-              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                Completion Index
-              </span>
-            </div>
-          </div>
-        </div>
-      );
-    }
-
-    let textColor = 'text-slate-500';
-    if (label.toLowerCase().includes('pending')) textColor = 'text-amber-600';
-    if (label.toLowerCase().includes('approved')) textColor = 'text-emerald-600';
-    if (label.toLowerCase().includes('rejected')) textColor = 'text-red-600';
+    variant = 'primary',
+    block = false,
+    className = '',
+    children,
+    ...props
+  }: ButtonProps) => {
+    const classes = [
+      'ios-btn',
+      `ios-btn--${variant}`,
+      block ? 'ios-btn--block' : '',
+      className,
+    ]
+      .filter(Boolean)
+      .join(' ');
 
     return (
-      <div
-        onClick={onClick}
-        className={`bg-white/90 border border-white rounded-[32px] p-5 cursor-pointer transition-transform duration-150 active:scale-[0.98] select-none flex flex-col justify-between shadow-[0_4px_12px_rgba(0,0,0,0.05),inset_0_1px_1px_rgba(255,255,255,0.9)] ${
-          active ? 'ring-2 ring-emerald-500 bg-white' : ''
-        }`}
-      >
-        <p className={`text-[11px] font-black uppercase tracking-wider ${textColor}`}>{label}</p>
-        <h3 className="text-3xl font-black text-slate-900 tracking-tight font-heading mt-2">
-          {value}
-        </h3>
-      </div>
+      <button className={classes} {...props}>
+        {children}
+      </button>
     );
   }
 );
-StatCard.displayName = 'StatCard';
+Button.displayName = 'Button';
 
-export const StatusBadge = React.memo(({ status }: { status: string }) => {
-  const lower = status.toLowerCase();
-  if (lower.includes('approve') || lower.includes('done') || lower.includes('new')) {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-emerald-500/10 text-emerald-800 border border-emerald-500/20">
-        <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-        Approved
-      </span>
-    );
-  }
-  if (lower.includes('reject')) {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-red-500/10 text-red-800 border border-red-500/20">
-        <span className="w-1.5 h-1.5 rounded-full bg-red-600" />
-        Rejected
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-amber-500/10 text-amber-800 border border-amber-500/20">
-      <span className="w-1.5 h-1.5 rounded-full bg-amber-600" />
-      Pending
-    </span>
-  );
-});
-StatusBadge.displayName = 'StatusBadge';
+/* ============================================================================
+   2. IconButton (44x44 Circular Tap Target)
+   ============================================================================ */
+export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  label: string;
+}
 
-export const FormTypeBadge = React.memo(({ type }: { type: string }) => {
-  const isForm6 = type.toLowerCase().includes('6') || type.toLowerCase().includes('new');
-  return (
-    <span
-      className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-black tracking-wider uppercase border ${
-        isForm6
-          ? 'bg-indigo-500/10 text-indigo-800 border-indigo-500/20'
-          : 'bg-purple-500/10 text-purple-800 border-purple-500/20'
-      }`}
+export const IconButton = React.memo(
+  ({ label, className = '', children, ...props }: IconButtonProps) => (
+    <button
+      type="button"
+      aria-label={label}
+      className={`ios-icon-btn ${className}`.trim()}
+      {...props}
     >
-      {isForm6 ? 'Form 6' : 'Form 8'}
+      {children}
+    </button>
+  )
+);
+IconButton.displayName = 'IconButton';
+
+/* ============================================================================
+   3. Badge (Status & Info Pill)
+   ============================================================================ */
+export type BadgeTone = 'approved' | 'pending' | 'rejected' | 'neutral' | 'accent';
+
+export const Badge = React.memo(
+  ({
+    tone = 'neutral',
+    className = '',
+    children,
+  }: {
+    tone?: BadgeTone;
+    className?: string;
+    children: React.ReactNode;
+  }) => (
+    <span className={`ios-badge ios-badge--${tone} ${className}`.trim()}>
+      {children}
     </span>
+  )
+);
+Badge.displayName = 'Badge';
+
+/* ============================================================================
+   4. Card
+   ============================================================================ */
+export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
+  tappable?: boolean;
+}
+
+export const Card = React.memo(
+  ({ tappable = false, className = '', children, ...props }: CardProps) => (
+    <div
+      className={`ios-card ${tappable ? 'ios-card--tappable' : ''} ${className}`.trim()}
+      {...props}
+    >
+      {children}
+    </div>
+  )
+);
+Card.displayName = 'Card';
+
+/* ============================================================================
+   5. GroupedList & ListRow (iOS Inset Grouped Pattern)
+   ============================================================================ */
+export const GroupedList = React.memo(
+  ({
+    header,
+    className = '',
+    children,
+  }: {
+    header?: string;
+    className?: string;
+    children: React.ReactNode;
+  }) => (
+    <section className={`ios-group-wrap ${className}`.trim()}>
+      {header && <div className="ios-group-header">{header}</div>}
+      <div className="ios-grouped-list">{children}</div>
+    </section>
+  )
+);
+GroupedList.displayName = 'GroupedList';
+
+export interface ListRowProps {
+  title: React.ReactNode;
+  subtitle?: React.ReactNode;
+  leading?: React.ReactNode;
+  trailing?: React.ReactNode;
+  chevron?: boolean;
+  onClick?: () => void;
+  className?: string;
+}
+
+export const ListRow = React.memo(
+  ({
+    title,
+    subtitle,
+    leading,
+    trailing,
+    chevron = false,
+    onClick,
+    className = '',
+  }: ListRowProps) => {
+    const isTappable = typeof onClick === 'function';
+    const content = (
+      <>
+        {leading}
+        <div className="ios-list-row__main">
+          <div className="ios-list-row__title">{title}</div>
+          {subtitle && <div className="ios-list-row__sub">{subtitle}</div>}
+        </div>
+        {(trailing || chevron) && (
+          <div className="ios-list-row__trailing">
+            {trailing}
+            {chevron && (
+              <ChevronRight
+                size={18}
+                style={{ color: 'var(--ink-tertiary)' }}
+                aria-hidden="true"
+              />
+            )}
+          </div>
+        )}
+      </>
+    );
+
+    if (isTappable) {
+      return (
+        <button
+          type="button"
+          onClick={onClick}
+          className={`ios-list-row ios-list-row--tappable ${className}`.trim()}
+        >
+          {content}
+        </button>
+      );
+    }
+
+    return <div className={`ios-list-row ${className}`.trim()}>{content}</div>;
+  }
+);
+ListRow.displayName = 'ListRow';
+
+/* ============================================================================
+   6. SearchField (Pill, 44px Height, 17px Font Size)
+   ============================================================================ */
+export interface SearchFieldProps {
+  value: string;
+  onChange: (val: string) => void;
+  placeholder?: string;
+  inputRef?: React.RefObject<HTMLInputElement>;
+  ariaLabel?: string;
+  className?: string;
+}
+
+export const SearchField = React.memo(
+  ({
+    value,
+    onChange,
+    placeholder = 'Search',
+    inputRef,
+    ariaLabel = 'Search',
+    className = '',
+  }: SearchFieldProps) => (
+    <div className={`ios-search ${className}`.trim()}>
+      <Search size={16} className="ios-search__icon" aria-hidden="true" />
+      <input
+        ref={inputRef}
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        aria-label={ariaLabel}
+        className="ios-search__input"
+        autoComplete="off"
+        autoCorrect="off"
+        spellCheck={false}
+      />
+      {value && (
+        <button
+          type="button"
+          onClick={() => onChange('')}
+          aria-label="Clear search"
+          className="ios-search__clear"
+        >
+          <X size={14} />
+        </button>
+      )}
+    </div>
+  )
+);
+SearchField.displayName = 'SearchField';
+
+/* ============================================================================
+   7. SegmentedControl (iOS Pill Segmented Control)
+   ============================================================================ */
+export interface SegmentedOption {
+  label: string;
+  value: string;
+}
+
+export const SegmentedControl = React.memo(
+  ({
+    options,
+    value,
+    onChange,
+    ariaLabel = 'Filter options',
+    className = '',
+  }: {
+    options: (string | SegmentedOption)[];
+    value: string;
+    onChange: (val: string) => void;
+    ariaLabel?: string;
+    className?: string;
+  }) => (
+    <div className={`ios-seg ${className}`.trim()} role="group" aria-label={ariaLabel}>
+      {options.map((opt) => {
+        const item = typeof opt === 'string' ? { label: opt, value: opt } : opt;
+        const active = value === item.value;
+        return (
+          <button
+            key={item.value}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(item.value)}
+            className="ios-seg__btn"
+          >
+            {item.label}
+          </button>
+        );
+      })}
+    </div>
+  )
+);
+SegmentedControl.displayName = 'SegmentedControl';
+
+/* ============================================================================
+   8. BottomSheet (iOS Drag-to-Close Sheet with History & Scroll Lock)
+   ============================================================================ */
+export interface BottomSheetProps {
+  open: boolean;
+  onClose: () => void;
+  title?: React.ReactNode;
+  headerAction?: React.ReactNode;
+  footer?: React.ReactNode;
+  zIndex?: number;
+  ariaLabel?: string;
+  children: React.ReactNode;
+}
+
+export function BottomSheet({
+  open,
+  onClose,
+  title,
+  headerAction,
+  footer,
+  zIndex = 9500,
+  ariaLabel = 'Sheet',
+  children,
+}: BottomSheetProps) {
+  const [mounted, setMounted] = useState(false);
+  const dragControls = useDragControls();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useModalLock(open);
+  useHistoryModal(open, onClose);
+
+  if (!mounted) return null;
+
+  return createPortal(
+    <AnimatePresence>
+      {open && (
+        <div
+          className="ios-sheet-root"
+          style={{ zIndex }}
+          role="dialog"
+          aria-modal="true"
+          aria-label={ariaLabel}
+        >
+          <m.div
+            className="ios-sheet-backdrop"
+            variants={backdropVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            onClick={onClose}
+          />
+          <m.div
+            className="ios-sheet-panel"
+            variants={sheetVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            drag="y"
+            dragControls={dragControls}
+            dragListener={false}
+            dragConstraints={{ top: 0 }}
+            dragElastic={0.25}
+            onDragEnd={(_, info) => {
+              if (info.offset.y > 120 || info.velocity.y > 500) {
+                onClose();
+              }
+            }}
+          >
+            <div
+              className="ios-sheet-grabber-area"
+              onPointerDown={(e) => dragControls.start(e)}
+            >
+              <div className="ios-sheet-grabber" />
+            </div>
+
+            {(title || headerAction) && (
+              <div className="ios-sheet-header">
+                {title ? <h2>{title}</h2> : <span />}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  {headerAction}
+                  <IconButton label="Close" onClick={onClose}>
+                    <X size={18} />
+                  </IconButton>
+                </div>
+              </div>
+            )}
+
+            <div className="ios-sheet-body">{children}</div>
+
+            {footer && <div className="ios-sheet-footer">{footer}</div>}
+          </m.div>
+        </div>
+      )}
+    </AnimatePresence>,
+    document.body
   );
-});
-FormTypeBadge.displayName = 'FormTypeBadge';
+}
+
+/* ============================================================================
+   9. Skeleton (Flat Gray Block + Opacity Pulse)
+   ============================================================================ */
+export const Skeleton = React.memo(
+  ({
+    height = 80,
+    className = '',
+    style,
+  }: {
+    height?: number | string;
+    className?: string;
+    style?: React.CSSProperties;
+  }) => (
+    <div
+      className={`ios-skeleton ${className}`.trim()}
+      style={{ height, ...style }}
+      aria-hidden="true"
+    />
+  )
+);
+Skeleton.displayName = 'Skeleton';

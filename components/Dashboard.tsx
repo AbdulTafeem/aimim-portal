@@ -35,12 +35,18 @@ import { useIsMobile, useModalLock } from '../lib/hooks';
 import { useDashboardData } from '../hooks/useDashboardData';
 import { useDmWrite } from '../hooks/useDmWrite';
 import { SPRING_SNAPPY, runWithViewTransition } from '../lib/motion';
+import {
+  Button,
+  Badge,
+  GroupedList,
+  ListRow,
+  BottomSheet,
+} from './UIComponents';
 import MobileShell from './mobile/MobileShell';
 import DesktopShell from './desktop/DesktopShell';
 import { SortField } from './desktop/DesktopRecords';
 import { Overlay } from './desktop/DesktopShared';
 
-// Lazy-loaded heavy/conditional components
 const MeadowFooter = dynamic(() => import('./MeadowFooter'), { ssr: false });
 const VoterRollSection = dynamic(() => import('./VoterRollSection'), { ssr: false });
 const RecordSheet = dynamic(() => import('./RecordSheet'), { ssr: false });
@@ -446,7 +452,7 @@ export default function Dashboard({
   }, [isMobile, infoModal, showCommandPalette]);
 
   const isModalOpen =
-    showIdentityPicker ||
+    (!isMobile && showIdentityPicker) ||
     !!pendingDmConfirm ||
     !!infoModal ||
     showMobileFilters ||
@@ -619,9 +625,12 @@ export default function Dashboard({
         escapeCSV(d.remarks),
         escapeCSV(d.rejectReason),
       ]);
-    const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n')], {
-      type: 'text/csv;charset=utf-8;',
-    });
+    const blob = new Blob(
+      ['\uFEFF' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n')],
+      {
+        type: 'text/csv;charset=utf-8;',
+      }
+    );
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     link.download = `Selected_Voters_${new Date().toISOString().slice(0, 10)}.csv`;
@@ -690,17 +699,61 @@ export default function Dashboard({
     [metrics.rejected, metrics.aging, metrics.rejectBreakdown, metrics.memberReport]
   );
 
+  const owners = [
+    { name: 'Shaik Rafeeq Sahab', role: 'AIMIM' },
+    { name: 'Mohtashim Sahab', role: 'Owner' },
+    { name: 'Tafeem', role: 'Maintainer' },
+  ];
+
+  const teamMembersList = uniqueTeamMembers.filter(
+    (member) => !['Shaik Rafeeq Sahab', 'Mohtashim Sahab', 'Tafeem'].includes(member)
+  );
+
+  const identityListContent = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <p className="caption">Select your member identity so WhatsApp DMs are logged accurately.</p>
+
+      <GroupedList header="Leadership & Maintainer">
+        {owners.map((owner) => (
+          <ListRow
+            key={owner.name}
+            title={owner.name}
+            trailing={
+              <Badge tone={activeIdentity === owner.name ? 'approved' : 'accent'}>
+                {owner.role}
+              </Badge>
+            }
+            chevron
+            onClick={() => handleSelectIdentity(owner.name)}
+          />
+        ))}
+      </GroupedList>
+
+      <GroupedList header="Team Members">
+        {teamMembersList.map((member) => (
+          <ListRow
+            key={member}
+            title={member}
+            trailing={
+              activeIdentity === member ? <Badge tone="approved">Active</Badge> : undefined
+            }
+            chevron
+            onClick={() => handleSelectIdentity(member)}
+          />
+        ))}
+      </GroupedList>
+    </div>
+  );
+
   return (
     <div className="app">
-      <div className="ambient" aria-hidden="true" />
-
       {/* Toast Notification */}
       <div
         className="toast-wrap"
         style={
           isMobile
-            ? { bottom: 'calc(104px + env(safe-area-inset-bottom, 0px))' }
-            : { bottom: 32, top: 'auto' }
+            ? { bottom: 'calc(68px + var(--safe-bottom))' }
+            : { bottom: 24, top: 'auto' }
         }
       >
         <AnimatePresence>
@@ -708,15 +761,15 @@ export default function Dashboard({
             <m.div
               key="toast"
               className={`toast toast-${toast.type}`}
-              initial={{ opacity: 0, y: isMobile ? 32 : 20, scale: 0.92 }}
+              initial={{ opacity: 0, y: 12, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: isMobile ? 16 : 12, scale: 0.94 }}
+              exit={{ opacity: 0, y: 8, scale: 0.96 }}
               transition={SPRING_SNAPPY}
             >
               {toast.type === 'success' ? (
-                <ShieldCheck size={20} />
+                <ShieldCheck size={18} />
               ) : (
-                <AlertTriangle size={20} />
+                <AlertTriangle size={18} />
               )}{' '}
               {toast.message}
             </m.div>
@@ -724,69 +777,49 @@ export default function Dashboard({
         </AnimatePresence>
       </div>
 
-      {/* Identity Picker Modal */}
-      <AnimatePresence>
-        {showIdentityPicker && (
-          <Overlay
-            variant={isMobile ? 'sheet' : 'center'}
-            z={9999}
-            label="Choose identity"
-            onClose={() => {
-              if (activeIdentity) setShowIdentityPicker(false);
-            }}
-          >
-            <h3 className="dialog-title">
-              {activeIdentity ? 'Switch profile' : 'Welcome to Portal'}
-            </h3>
-            <p className="dialog-sub">Please select your identity to continue securely.</p>
-            <div className="id-list">
-              <div className="id-group">Site owners</div>
-              {[
-                { name: 'Shaik Rafeeq Sahab', role: 'AIMIM' },
-                { name: 'Mohtashim Sahab', role: 'Owner' },
-                { name: 'Tafeem', role: 'Maintainer' },
-              ].map((owner) => (
-                <button
-                  key={owner.name}
-                  onClick={() => handleSelectIdentity(owner.name)}
-                  className={`btn id-btn${activeIdentity === owner.name ? ' is-active' : ''}`}
-                >
-                  <span>{owner.name}</span>
-                  <span className="role-tag">{owner.role}</span>
-                </button>
-              ))}
-              <div className="id-group" style={{ marginTop: 10 }}>
-                Team
+      {/* Identity Picker: iOS BottomSheet on Mobile, Centered Modal on Desktop */}
+      {isMobile ? (
+        <BottomSheet
+          open={showIdentityPicker}
+          onClose={() => {
+            if (activeIdentity) setShowIdentityPicker(false);
+          }}
+          title={activeIdentity ? 'Switch Member' : 'Select Identity'}
+          ariaLabel="Choose member identity"
+        >
+          {identityListContent}
+        </BottomSheet>
+      ) : (
+        <AnimatePresence>
+          {showIdentityPicker && (
+            <Overlay
+              variant="center"
+              z={9999}
+              label="Choose identity"
+              onClose={() => {
+                if (activeIdentity) setShowIdentityPicker(false);
+              }}
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <h2>{activeIdentity ? 'Switch Member' : 'Select Identity'}</h2>
+                  {activeIdentity && (
+                    <button
+                      type="button"
+                      className="dk-icon-btn"
+                      onClick={() => setShowIdentityPicker(false)}
+                      aria-label="Close"
+                    >
+                      <X size={18} />
+                    </button>
+                  )}
+                </div>
+                {identityListContent}
               </div>
-              {uniqueTeamMembers
-                .filter(
-                  (member) =>
-                    !['Shaik Rafeeq Sahab', 'Mohtashim Sahab', 'Tafeem'].includes(member)
-                )
-                .map((member) => (
-                  <button
-                    key={member}
-                    onClick={() => handleSelectIdentity(member)}
-                    className={`btn id-btn btn-start${
-                      activeIdentity === member ? ' is-active' : ''
-                    }`}
-                  >
-                    {member}
-                  </button>
-                ))}
-            </div>
-            {activeIdentity && (
-              <button
-                onClick={() => setShowIdentityPicker(false)}
-                className="btn btn-block"
-                style={{ marginTop: 22 }}
-              >
-                Cancel
-              </button>
-            )}
-          </Overlay>
-        )}
-      </AnimatePresence>
+            </Overlay>
+          )}
+        </AnimatePresence>
+      )}
 
       {/* Desktop WhatsApp Sent Confirmation Modal */}
       <AnimatePresence>
@@ -797,30 +830,34 @@ export default function Dashboard({
             label="Confirm sent"
             onClose={() => setPendingDmConfirm(null)}
           >
-            <h3 className="dialog-title">Confirm sent</h3>
-            <p className="dialog-sub">
-              Did you successfully send the WhatsApp message to{' '}
-              <strong style={{ color: 'var(--ink)' }}>{pendingDmConfirm.name}</strong>?
-            </p>
-            <div className="dialog-actions">
-              <button
-                onClick={() => setPendingDmConfirm(null)}
-                className="dk-btn dk-btn-secondary"
-                disabled={isWritingDmId === pendingDmConfirm.id}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => executeDmSentWrite(pendingDmConfirm, true)}
-                className="dk-btn dk-btn-primary"
-                disabled={isWritingDmId === pendingDmConfirm.id}
-              >
-                {isWritingDmId === pendingDmConfirm.id ? (
-                  <Loader2 size={18} className="animate-spin" />
-                ) : (
-                  'Mark sent'
-                )}
-              </button>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <h2>Confirm sent</h2>
+              <p className="caption">
+                Did you successfully send the WhatsApp message to{' '}
+                <strong style={{ color: 'var(--ink-primary)' }}>{pendingDmConfirm.name}</strong>?
+              </p>
+              <div className="dialog-actions">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setPendingDmConfirm(null)}
+                  disabled={isWritingDmId === pendingDmConfirm.id}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  onClick={() => executeDmSentWrite(pendingDmConfirm, true)}
+                  disabled={isWritingDmId === pendingDmConfirm.id}
+                >
+                  {isWritingDmId === pendingDmConfirm.id ? (
+                    <Loader2 size={18} className="animate-spin" />
+                  ) : (
+                    'Mark sent'
+                  )}
+                </Button>
+              </div>
             </div>
           </Overlay>
         )}
@@ -835,72 +872,76 @@ export default function Dashboard({
             label="Info Modal"
             onClose={() => setInfoModal(null)}
           >
-            <div className="dk-modal-header dk-flex-between" style={{ marginBottom: 20 }}>
-              <h2 style={{ fontSize: 22 }}>{INFO_CONTENT[infoModal].title}</h2>
-              <button className="dk-icon-btn" onClick={() => setInfoModal(null)}>
-                <X size={20} />
-              </button>
-            </div>
-            <div className="dk-modal-body" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
-              {infoModal === 'support' && (
-                <>
-                  <p style={{ marginBottom: 16 }}>{INFO_CONTENT.support.intro}</p>
-                  <div className="dk-info-box" style={{ marginBottom: 24 }}>
-                    <p>
-                      <strong>Name:</strong> {INFO_CONTENT.support.contact.name}
-                    </p>
-                    <p>
-                      <strong>Phone:</strong> {INFO_CONTENT.support.contact.phone}
-                    </p>
-                    <p>
-                      <strong>Email:</strong> {INFO_CONTENT.support.contact.email}
-                    </p>
-                  </div>
-                  <div className="dk-btn-group" style={{ flexDirection: 'column', gap: 12 }}>
-                    <a
-                      href={`tel:+91${INFO_CONTENT.support.contact.phone}`}
-                      className="dk-btn dk-btn-secondary dk-w-full"
-                    >
-                      <Phone size={18} /> Call {INFO_CONTENT.support.contact.name.split(' ')[0]}
-                    </a>
-                    <a
-                      href={INFO_CONTENT.support.waLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="dk-btn dk-btn-primary dk-w-full"
-                    >
-                      <MessageCircle size={18} /> WhatsApp
-                    </a>
-                    <a
-                      href={`mailto:${INFO_CONTENT.support.contact.email}?subject=Team%20Portal%20Support`}
-                      className="dk-btn dk-btn-secondary dk-w-full"
-                    >
-                      <Mail size={18} /> Email
-                    </a>
-                  </div>
-                  <p className="dk-muted-text" style={{ marginTop: 16 }}>
-                    {INFO_CONTENT.support.note}
-                  </p>
-                </>
-              )}
-              {(infoModal === 'terms' || infoModal === 'privacy') && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                  <p>{INFO_CONTENT[infoModal].intro}</p>
-                  {INFO_CONTENT[infoModal].sections?.map((sec, idx) => (
-                    <div key={idx}>
-                      <h4>{sec.h}</h4>
-                      <p>{sec.p}</p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <h2>{INFO_CONTENT[infoModal].title}</h2>
+                <button
+                  type="button"
+                  className="dk-icon-btn"
+                  onClick={() => setInfoModal(null)}
+                  aria-label="Close"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div style={{ maxHeight: '60dvh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 16 }}>
+                {infoModal === 'support' && (
+                  <>
+                    <p className="caption">{INFO_CONTENT.support.intro}</p>
+                    <GroupedList header="Maintainer Contact">
+                      <ListRow title="Name" subtitle={INFO_CONTENT.support.contact.name} />
+                      <ListRow title="Phone" subtitle={INFO_CONTENT.support.contact.phone} />
+                      <ListRow title="Email" subtitle={INFO_CONTENT.support.contact.email} />
+                    </GroupedList>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <a
+                        href={`tel:+91${INFO_CONTENT.support.contact.phone}`}
+                        className="ios-btn ios-btn--secondary ios-btn--block"
+                      >
+                        <Phone size={18} /> Call {INFO_CONTENT.support.contact.name.split(' ')[0]}
+                      </a>
+                      <a
+                        href={INFO_CONTENT.support.waLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="ios-btn ios-btn--primary ios-btn--block"
+                      >
+                        <MessageCircle size={18} /> WhatsApp
+                      </a>
+                      <a
+                        href={`mailto:${INFO_CONTENT.support.contact.email}?subject=Team%20Portal%20Support`}
+                        className="ios-btn ios-btn--secondary ios-btn--block"
+                      >
+                        <Mail size={18} /> Email
+                      </a>
                     </div>
-                  ))}
-                  <p className="dk-muted-text">
-                    Last updated: {INFO_CONTENT[infoModal].lastUpdated}
-                    <br />
-                    <button className="dk-link-btn" onClick={() => setInfoModal('support')}>
-                      Need help? Contact support
-                    </button>
-                  </p>
-                </div>
-              )}
+                    <p className="fine-print">{INFO_CONTENT.support.note}</p>
+                  </>
+                )}
+
+                {(infoModal === 'terms' || infoModal === 'privacy') && (
+                  <>
+                    <p className="caption">{INFO_CONTENT[infoModal].intro}</p>
+                    {INFO_CONTENT[infoModal].sections?.map((sec, idx) => (
+                      <div key={idx}>
+                        <h3 style={{ marginBottom: 4 }}>{sec.h}</h3>
+                        <p className="caption">{sec.p}</p>
+                      </div>
+                    ))}
+                    <p className="fine-print">
+                      Last updated: {INFO_CONTENT[infoModal].lastUpdated} ·{' '}
+                      <button
+                        type="button"
+                        onClick={() => setInfoModal('support')}
+                        style={{ color: 'var(--accent)', fontWeight: 600 }}
+                      >
+                        Need help? Contact support
+                      </button>
+                    </p>
+                  </>
+                )}
+              </div>
             </div>
           </Overlay>
         )}

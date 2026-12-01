@@ -2,9 +2,11 @@
 'use client';
 
 import React from 'react';
-import { Search } from 'lucide-react';
+import { m } from 'framer-motion';
+import { Search, ArrowRight } from 'lucide-react';
 import { RecordItem, formatRef } from '../../lib/utils';
-import { Overlay } from './DesktopShared';
+import { backdropVariants, modalVariants } from '../../lib/motion';
+import { Badge } from '../UIComponents';
 import { DESKTOP_TABS } from './DesktopShell';
 
 interface CommandPaletteProps {
@@ -26,23 +28,57 @@ export default function CommandPalette({
 }: CommandPaletteProps) {
   const q = query.trim().toLowerCase();
 
+  const matchingTabs = DESKTOP_TABS.filter((tab) => tab.toLowerCase().includes(q));
+  const matchingRecords =
+    q.length > 1
+      ? data
+          .filter(
+            (d) =>
+              d.name.toLowerCase().includes(q) ||
+              d.refId.toLowerCase().includes(q) ||
+              d.phone.includes(query.trim())
+          )
+          .slice(0, 6)
+      : [];
+
   return (
-    <Overlay variant="center" z={9800} label="Command Palette" onClose={onClose}>
-      <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div
+      className="overlay overlay-center"
+      style={{ zIndex: 9800, alignItems: 'flex-start', paddingTop: '12vh' }}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Spotlight Search"
+    >
+      <m.div
+        className="overlay-back"
+        variants={backdropVariants}
+        initial="hidden"
+        animate="visible"
+        exit="exit"
+        onPointerDown={onClose}
+      />
+
+      <m.div
+        className="dk-spotlight-panel"
+        variants={modalVariants}
+        initial="hidden"
+        animate="visible"
+        exit="exit"
+      >
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
             gap: 12,
             paddingBottom: 12,
-            borderBottom: '1px solid var(--dk-border)',
+            borderBottom: '1px solid var(--divider)',
           }}
         >
-          <Search size={20} style={{ color: 'var(--dk-ink-muted)' }} />
+          <Search size={18} style={{ color: 'var(--ink-secondary)', flexShrink: 0 }} />
           <input
             autoFocus
             type="text"
-            placeholder="Type a command, page name, or search applicant..."
+            placeholder="Search pages, applicant name, ref ID, or phone..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             style={{
@@ -50,100 +86,141 @@ export default function CommandPalette({
               border: 'none',
               background: 'transparent',
               outline: 'none',
-              fontSize: 16,
-              fontWeight: 600,
-              color: 'var(--dk-ink)',
+              fontSize: 17,
+              fontWeight: 400,
+              color: 'var(--ink-primary)',
             }}
           />
-          <span className="dk-badge" style={{ background: '#f3f4f6', color: 'var(--dk-ink-muted)' }}>
-            ESC
-          </span>
+          <Badge tone="neutral">ESC</Badge>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 320, overflowY: 'auto' }}>
-          <div
-            style={{
-              fontSize: 11,
-              fontWeight: 700,
-              textTransform: 'uppercase',
-              color: 'var(--dk-ink-muted)',
-              letterSpacing: '0.05em',
-            }}
-          >
-            Navigation
-          </div>
-          {DESKTOP_TABS.filter((tab) => tab.toLowerCase().includes(q)).map((tab) => (
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 4,
+            maxHeight: 340,
+            overflowY: 'auto',
+            marginTop: 12,
+          }}
+        >
+          {matchingTabs.length > 0 && (
+            <div
+              style={{
+                fontSize: 12,
+                fontWeight: 600,
+                textTransform: 'uppercase',
+                letterSpacing: '0.04em',
+                color: 'var(--ink-secondary)',
+                padding: '4px 8px',
+              }}
+            >
+              Navigation
+            </div>
+          )}
+
+          {matchingTabs.map((tab) => (
             <button
               key={tab}
-              className="dk-btn dk-btn-ghost"
-              style={{
-                justifyContent: 'flex-start',
-                padding: '10px 14px',
-                borderRadius: 10,
-                textAlign: 'left',
-              }}
+              type="button"
               onClick={() => {
                 onNavigateTab(tab);
                 onClose();
               }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '10px 12px',
+                borderRadius: 'var(--r-md)',
+                fontSize: 14,
+                fontWeight: 600,
+                color: 'var(--ink-primary)',
+                textAlign: 'left',
+                minHeight: 40,
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = 'var(--bg-control)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = 'transparent';
+              }}
             >
-              Go to {tab}
+              <span>{tab}</span>
+              <ArrowRight size={14} style={{ color: 'var(--ink-tertiary)' }} />
             </button>
           ))}
 
-          {q.length > 1 && (
+          {matchingRecords.length > 0 && (
             <>
               <div
                 style={{
-                  fontSize: 11,
-                  fontWeight: 700,
+                  fontSize: 12,
+                  fontWeight: 600,
                   textTransform: 'uppercase',
-                  color: 'var(--dk-ink-muted)',
-                  letterSpacing: '0.05em',
-                  marginTop: 8,
+                  letterSpacing: '0.04em',
+                  color: 'var(--ink-secondary)',
+                  padding: '8px 8px 4px',
                 }}
               >
-                Matching Records
+                Applicants
               </div>
-              {data
-                .filter(
-                  (d) =>
-                    d.name.toLowerCase().includes(q) ||
-                    d.refId.toLowerCase().includes(q) ||
-                    d.phone.includes(query.trim())
-                )
-                .slice(0, 5)
-                .map((record) => (
-                  <button
-                    key={record.id}
-                    className="dk-btn dk-btn-ghost"
-                    style={{
-                      justifyContent: 'space-between',
-                      padding: '10px 14px',
-                      borderRadius: 10,
-                      textAlign: 'left',
-                    }}
-                    onClick={() => {
-                      onSelectRecord(record);
-                      onNavigateTab('Records');
-                      onClose();
-                    }}
-                  >
-                    <span style={{ fontWeight: 600 }}>
-                      {record.name}{' '}
-                      <span style={{ fontSize: 12, color: 'var(--dk-ink-muted)', fontWeight: 400 }}>
-                        ({record.locality})
-                      </span>
+              {matchingRecords.map((record) => (
+                <button
+                  key={record.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectRecord(record);
+                    onNavigateTab('Records');
+                    onClose();
+                  }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 12,
+                    padding: '10px 12px',
+                    borderRadius: 'var(--r-md)',
+                    fontSize: 14,
+                    color: 'var(--ink-primary)',
+                    textAlign: 'left',
+                    minHeight: 40,
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.backgroundColor = 'var(--bg-control)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = 'transparent';
+                  }}
+                >
+                  <span style={{ fontWeight: 600 }}>
+                    {record.name}{' '}
+                    <span style={{ fontWeight: 400, color: 'var(--ink-secondary)' }}>
+                      · {record.locality}
                     </span>
-                    <span className="dk-mono" style={{ fontSize: 12 }}>
-                      {formatRef(record.refId)}
-                    </span>
-                  </button>
-                ))}
+                  </span>
+                  <span className="tabular-nums" style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
+                    {formatRef(record.refId)}
+                  </span>
+                </button>
+              ))}
             </>
           )}
+
+          {matchingTabs.length === 0 && matchingRecords.length === 0 && (
+            <div
+              style={{
+                padding: '24px 12px',
+                textAlign: 'center',
+                fontSize: 14,
+                color: 'var(--ink-secondary)',
+              }}
+            >
+              No matching pages or applicants.
+            </div>
+          )}
         </div>
-      </div>
-    </Overlay>
+      </m.div>
+    </div>
   );
 }

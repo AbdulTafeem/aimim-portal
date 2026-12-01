@@ -4,9 +4,7 @@
 import React, { useRef, useCallback } from 'react';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import {
-  Search,
   Download,
-  X,
   CheckCircle2,
   Phone,
   ChevronDown,
@@ -17,6 +15,13 @@ import {
 } from 'lucide-react';
 import { RecordItem, normalizeStatus, formatRef } from '../../lib/utils';
 import { DkStatusPill, DkMemberBadge } from './DesktopShared';
+import {
+  Badge,
+  Button,
+  Card,
+  SearchField,
+  SegmentedControl,
+} from '../UIComponents';
 
 export type SortField = 'name' | 'refId' | 'locality' | 'type' | 'status' | 'appliedDate' | 'worker';
 
@@ -27,27 +32,30 @@ const DkSortTh = React.memo(
     currentOrder,
     onSort,
     children,
-    className = '',
   }: {
     field: SortField;
     currentSort: SortField;
     currentOrder: 'asc' | 'desc';
     onSort: (f: SortField) => void;
     children: React.ReactNode;
-    className?: string;
   }) => (
     <th
-      className={`dk-sortable ${className}`}
       onClick={() => onSort(field)}
+      style={{ cursor: 'pointer', userSelect: 'none' }}
       aria-sort={
         currentSort === field ? (currentOrder === 'asc' ? 'ascending' : 'descending') : 'none'
       }
     >
-      {children}
-      <ArrowUpDown
-        size={14}
-        className={`dk-sort-icon ${currentSort === field ? 'is-active' : ''}`}
-      />
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+        {children}
+        <ArrowUpDown
+          size={13}
+          style={{
+            opacity: currentSort === field ? 1 : 0.35,
+            color: currentSort === field ? 'var(--accent)' : 'inherit',
+          }}
+        />
+      </span>
     </th>
   )
 );
@@ -73,28 +81,26 @@ const DesktopRecordRow = React.memo(
       className={isSelected || isChecked ? 'is-selected' : ''}
       onClick={() => onSelect(item)}
     >
-      <td
-        onClick={(e) => e.stopPropagation()}
-        style={{ textAlign: 'center', borderRight: '1px solid var(--dk-border)' }}
-      >
+      <td onClick={(e) => e.stopPropagation()} style={{ textAlign: 'center', width: 44 }}>
         <input
           type="checkbox"
-          style={{ width: 16, height: 16, cursor: 'pointer' }}
+          style={{ width: 16, height: 16, cursor: 'pointer', accentColor: 'var(--accent)' }}
           checked={isChecked}
           onChange={(e) => onToggleCheck(item.id, e.target.checked)}
+          aria-label={`Select ${item.name}`}
         />
       </td>
-      <td className="dk-sticky-col">
-        <div className="dk-cell-name">
-          {item.name}
-          {item.isDuplicate && <span className="dk-badge dk-badge-warn">Dup</span>}
-          {item.doNotContact && <span className="dk-badge dk-badge-bad">DNC</span>}
+      <td style={{ fontWeight: 600 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span>{item.name}</span>
+          {item.isDuplicate && <Badge tone="pending">Dup</Badge>}
+          {item.doNotContact && <Badge tone="rejected">DNC</Badge>}
         </div>
       </td>
       <td>
-        <div className="dk-cell-stack">
-          <span className="dk-mono">{formatRef(item.refId)}</span>
-          <span className="dk-sub">{item.appliedDate}</span>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <span className="tabular-nums">{formatRef(item.refId)}</span>
+          <span className="fine-print tabular-nums">{item.appliedDate}</span>
         </div>
       </td>
       <td>{item.locality}</td>
@@ -103,23 +109,31 @@ const DesktopRecordRow = React.memo(
       </td>
       <td>
         {isWriting ? (
-          <Loader2 size={16} className="animate-spin dk-muted-text" />
+          <Loader2 size={16} className="animate-spin" style={{ color: 'var(--ink-secondary)' }} />
         ) : item.dmSent ? (
-          <span className="dk-dm-sent">
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+              color: 'var(--status-ok)',
+              fontWeight: 600,
+            }}
+          >
             <CheckCircle2 size={14} /> Sent
           </span>
         ) : (
-          <span className="dk-dm-unsent">Not sent</span>
+          <span style={{ color: 'var(--ink-secondary)' }}>Not sent</span>
         )}
       </td>
-      <td className="dk-mono">
+      <td className="tabular-nums">
         {item.phone !== '—' ? `•••• ••• ${item.phone.slice(-4)}` : '—'}
       </td>
       <td>
         <DkMemberBadge name={item.worker} />
       </td>
-      <td className="dk-cell-action">
-        <ChevronRight size={18} />
+      <td style={{ textAlign: 'right', color: 'var(--ink-tertiary)' }}>
+        <ChevronRight size={16} />
       </td>
     </tr>
   ),
@@ -218,7 +232,7 @@ function DesktopRecordsComponent({
 
   const rowVirtualizer = useWindowVirtualizer({
     count: filteredData.length,
-    estimateSize: () => 60,
+    estimateSize: () => 56,
     overscan: 12,
     scrollMargin: tableContainerRef.current?.offsetTop ?? 0,
   });
@@ -249,97 +263,122 @@ function DesktopRecordsComponent({
         )
       : 0;
 
+  const selectStyle: React.CSSProperties = {
+    height: 40,
+    padding: '0 34px 0 14px',
+    borderRadius: 'var(--r-pill)',
+    border: '1px solid var(--hairline)',
+    backgroundColor: 'var(--bg-page)',
+    color: 'var(--ink-primary)',
+    fontSize: 14,
+    fontWeight: 600,
+    appearance: 'none',
+    WebkitAppearance: 'none',
+    cursor: 'pointer',
+  };
+
   return (
-    <div className="dk-records">
-      <div className="dk-page-header dk-flex-between">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+      <div className="dk-page-header dk-flex-between" style={{ marginBottom: 0 }}>
         <div>
           <h1>Records</h1>
-          <p>
+          <p className="tabular-nums">
             {filteredData.length} of {totalCount} applications found
           </p>
         </div>
-        <button className="dk-btn dk-btn-secondary" onClick={onExportCSV}>
+        <Button type="button" variant="secondary" onClick={onExportCSV}>
           <Download size={18} /> Export CSV
-        </button>
+        </Button>
       </div>
 
+      {/* Bulk Selection Bar */}
       {selectedRows.size > 0 && (
-        <div
-          className="dk-liquid dk-toolbar"
-          style={{ background: 'var(--dk-emerald-light)', border: '1px solid var(--dk-emerald)' }}
+        <Card
+          style={{
+            backgroundColor: 'var(--accent-soft)',
+            borderColor: 'var(--accent)',
+            display: 'flex',
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 12,
+            padding: 16,
+          }}
         >
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: 16,
+              gap: 10,
               fontWeight: 600,
-              color: 'var(--dk-emerald)',
+              color: 'var(--accent)',
             }}
           >
-            <CheckCircle2 size={20} /> {selectedRows.size} records selected
+            <CheckCircle2 size={18} />
+            <span className="tabular-nums">{selectedRows.size} records selected</span>
           </div>
           <div className="dk-btn-group">
-            <button className="dk-btn dk-btn-primary" onClick={onCopyNumbers}>
+            <Button type="button" variant="primary" onClick={onCopyNumbers}>
               <Phone size={16} /> Copy Numbers
-            </button>
-            <button className="dk-btn dk-btn-secondary" onClick={onExportSelectedCSV}>
+            </Button>
+            <Button type="button" variant="secondary" onClick={onExportSelectedCSV}>
               <Download size={16} /> Export Selected
-            </button>
-            <button className="dk-btn dk-btn-secondary" onClick={() => setSelectedRows(new Set())}>
-              Clear Selection
-            </button>
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setSelectedRows(new Set())}
+            >
+              Clear
+            </Button>
           </div>
-        </div>
+        </Card>
       )}
 
-      <div className="dk-liquid dk-toolbar">
-        <div className="dk-search-box">
-          <Search size={18} />
-          <input
-            ref={searchInputRef}
-            type="text"
-            placeholder="Search by name, ID or phone... (Press /)"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          {search && (
-            <button className="dk-clear-btn" onClick={() => setSearch('')}>
-              <X size={16} />
-            </button>
-          )}
-        </div>
+      {/* Search & Filters Card */}
+      <Card style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 16 }}>
         <div
-          className="dk-filters"
-          style={{ flex: '1 1 100%', display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            flexWrap: 'wrap',
+          }}
         >
-          <div className="dk-seg">
-            {['All', 'Form 6', 'Form 8'].map((ft) => (
-              <button
-                key={ft}
-                className={formTypeFilter === ft ? 'is-active' : ''}
-                onClick={() => setFormTypeFilter(ft)}
-              >
-                {ft}
-              </button>
-            ))}
-          </div>
-          <div className="dk-seg">
-            {['All', 'Pending', 'Approved', 'Rejected', 'DM Sent', 'Not Sent'].map((st) => (
-              <button
-                key={st}
-                className={statusFilter === st ? 'is-active' : ''}
-                onClick={() => setStatusFilter(st)}
-              >
-                {st}
-              </button>
-            ))}
+          <div style={{ flex: '1 1 280px', maxWidth: 400 }}>
+            <SearchField
+              inputRef={searchInputRef}
+              value={search}
+              onChange={setSearch}
+              placeholder="Search name, ref ID, or phone (Press /)"
+              ariaLabel="Search records"
+            />
           </div>
 
-          <div className="dk-select-wrap" style={{ marginBottom: 0, minWidth: 140 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <SegmentedControl
+              options={['All', 'Form 6', 'Form 8']}
+              value={formTypeFilter}
+              onChange={setFormTypeFilter}
+              ariaLabel="Form type filter"
+            />
+
+            <SegmentedControl
+              options={['All', 'Pending', 'Approved', 'Rejected', 'DM Sent', 'Not Sent']}
+              value={statusFilter}
+              onChange={setStatusFilter}
+              ariaLabel="Status filter"
+            />
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ position: 'relative' }}>
             <select
-              className="dk-select"
-              style={{ height: 36, padding: '0 30px 0 12px' }}
+              aria-label="Date filter"
+              style={selectStyle}
               value={dateFilter}
               onChange={(e) => setDateFilter(e.target.value)}
             >
@@ -348,13 +387,23 @@ function DesktopRecordsComponent({
               <option value="Last 7 Days">Last 7 Days</option>
               <option value="Last 30 Days">Last 30 Days</option>
             </select>
-            <ChevronDown size={14} className="dk-select-icon" style={{ right: 10 }} />
+            <ChevronDown
+              size={14}
+              style={{
+                position: 'absolute',
+                right: 12,
+                top: '50%',
+                transform: 'translateY(-50%)',
+                color: 'var(--ink-secondary)',
+                pointerEvents: 'none',
+              }}
+            />
           </div>
 
-          <div className="dk-select-wrap" style={{ marginBottom: 0, minWidth: 140 }}>
+          <div style={{ position: 'relative' }}>
             <select
-              className="dk-select"
-              style={{ height: 36, padding: '0 30px 0 12px' }}
+              aria-label="Ward filter"
+              style={selectStyle}
               value={selectedWard}
               onChange={(e) => setSelectedWard(e.target.value)}
             >
@@ -365,13 +414,23 @@ function DesktopRecordsComponent({
                 </option>
               ))}
             </select>
-            <ChevronDown size={14} className="dk-select-icon" style={{ right: 10 }} />
+            <ChevronDown
+              size={14}
+              style={{
+                position: 'absolute',
+                right: 12,
+                top: '50%',
+                transform: 'translateY(-50%)',
+                color: 'var(--ink-secondary)',
+                pointerEvents: 'none',
+              }}
+            />
           </div>
 
-          <div className="dk-select-wrap" style={{ marginBottom: 0, minWidth: 140 }}>
+          <div style={{ position: 'relative' }}>
             <select
-              className="dk-select"
-              style={{ height: 36, padding: '0 30px 0 12px' }}
+              aria-label="Member filter"
+              style={selectStyle}
               value={selectedWorker}
               onChange={(e) => setSelectedWorker(e.target.value)}
             >
@@ -382,14 +441,24 @@ function DesktopRecordsComponent({
                 </option>
               ))}
             </select>
-            <ChevronDown size={14} className="dk-select-icon" style={{ right: 10 }} />
+            <ChevronDown
+              size={14}
+              style={{
+                position: 'absolute',
+                right: 12,
+                top: '50%',
+                transform: 'translateY(-50%)',
+                color: 'var(--ink-secondary)',
+                pointerEvents: 'none',
+              }}
+            />
           </div>
 
           {statusFilter === 'Rejected' && (
-            <div className="dk-select-wrap" style={{ marginBottom: 0, minWidth: 140 }}>
+            <div style={{ position: 'relative' }}>
               <select
-                className="dk-select"
-                style={{ height: 36, padding: '0 30px 0 12px' }}
+                aria-label="Rejection reason filter"
+                style={selectStyle}
                 value={rejectFilter}
                 onChange={(e) => setRejectFilter(e.target.value)}
               >
@@ -397,18 +466,32 @@ function DesktopRecordsComponent({
                 {Array.from(
                   new Set<string>(
                     data
-                      .filter((d) => normalizeStatus(d.status) === 'Rejected' && d.rejectReason !== '—')
+                      .filter(
+                        (d) =>
+                          normalizeStatus(d.status) === 'Rejected' &&
+                          d.rejectReason !== '—'
+                      )
                       .map((d) => d.rejectReason.trim())
                   )
                 )
                   .sort()
                   .map((r: string) => (
                     <option key={r} value={r}>
-                      {r.length > 25 ? r.slice(0, 25) + '...' : r}
+                      {r.length > 28 ? r.slice(0, 28) + '…' : r}
                     </option>
                   ))}
               </select>
-              <ChevronDown size={14} className="dk-select-icon" style={{ right: 10 }} />
+              <ChevronDown
+                size={14}
+                style={{
+                  position: 'absolute',
+                  right: 12,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  color: 'var(--ink-secondary)',
+                  pointerEvents: 'none',
+                }}
+              />
             </div>
           )}
 
@@ -417,85 +500,70 @@ function DesktopRecordsComponent({
             dateFilter !== 'All' ||
             rejectFilter !== 'All' ||
             statusFilter !== 'All' ||
-            formTypeFilter !== 'All') && (
-            <button className="dk-btn dk-btn-ghost" onClick={onResetFilters}>
+            formTypeFilter !== 'All' ||
+            search) && (
+            <Button type="button" variant="ghost" onClick={onResetFilters}>
               Clear all
-            </button>
+            </Button>
           )}
         </div>
-      </div>
+      </Card>
 
+      {/* Virtualized Apple Table */}
       {filteredData.length === 0 && !loading ? (
-        <div className="dk-empty-state">
-          <div className="dk-empty-icon">
-            <SearchX size={32} />
-          </div>
+        <Card
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            textAlign: 'center',
+            padding: 48,
+            gap: 12,
+          }}
+        >
+          <SearchX size={32} style={{ color: 'var(--ink-secondary)' }} />
           <h3>No records found</h3>
-          <p>Adjust your search or clear filters to see more results.</p>
-          <button className="dk-btn dk-btn-secondary" onClick={onResetFilters}>
+          <p className="caption">Adjust your search or clear filters to see more results.</p>
+          <Button type="button" variant="secondary" onClick={onResetFilters}>
             Clear all filters
-          </button>
-        </div>
+          </Button>
+        </Card>
       ) : (
         <div className="dk-table-container" ref={tableContainerRef}>
           <table className="dk-table">
             <thead>
               <tr>
-                <th style={{ width: 40, textAlign: 'center' }}>
+                <th style={{ width: 44, textAlign: 'center' }}>
                   <input
                     type="checkbox"
-                    style={{ width: 16, height: 16, cursor: 'pointer' }}
+                    style={{ width: 16, height: 16, cursor: 'pointer', accentColor: 'var(--accent)' }}
                     checked={filteredData.length > 0 && selectedRows.size === filteredData.length}
                     onChange={(e) =>
                       setSelectedRows(
                         e.target.checked ? new Set(filteredData.map((d) => d.id)) : new Set()
                       )
                     }
+                    aria-label="Select all records"
                   />
                 </th>
-                <DkSortTh
-                  field="name"
-                  currentSort={sortField}
-                  currentOrder={sortOrder}
-                  onSort={onSort}
-                >
+                <DkSortTh field="name" currentSort={sortField} currentOrder={sortOrder} onSort={onSort}>
                   Applicant
                 </DkSortTh>
-                <DkSortTh
-                  field="refId"
-                  currentSort={sortField}
-                  currentOrder={sortOrder}
-                  onSort={onSort}
-                >
-                  Ref ID & Date
+                <DkSortTh field="refId" currentSort={sortField} currentOrder={sortOrder} onSort={onSort}>
+                  Ref ID &amp; Date
                 </DkSortTh>
-                <DkSortTh
-                  field="locality"
-                  currentSort={sortField}
-                  currentOrder={sortOrder}
-                  onSort={onSort}
-                >
+                <DkSortTh field="locality" currentSort={sortField} currentOrder={sortOrder} onSort={onSort}>
                   Ward
                 </DkSortTh>
-                <DkSortTh
-                  field="status"
-                  currentSort={sortField}
-                  currentOrder={sortOrder}
-                  onSort={onSort}
-                >
+                <DkSortTh field="status" currentSort={sortField} currentOrder={sortOrder} onSort={onSort}>
                   Status
                 </DkSortTh>
                 <th>DM</th>
                 <th>Phone</th>
-                <DkSortTh
-                  field="worker"
-                  currentSort={sortField}
-                  currentOrder={sortOrder}
-                  onSort={onSort}
-                >
+                <DkSortTh field="worker" currentSort={sortField} currentOrder={sortOrder} onSort={onSort}>
                   Member
                 </DkSortTh>
-                <th></th>
+                <th style={{ width: 36 }}></th>
               </tr>
             </thead>
             <tbody>

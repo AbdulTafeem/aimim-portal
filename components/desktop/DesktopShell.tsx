@@ -3,12 +3,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { m, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
-  LayoutDashboard,
-  FileText,
-  Bell,
-  Layers,
   RefreshCw,
   ChevronDown,
   Users,
@@ -17,6 +12,7 @@ import {
   Phone,
   MessageCircle,
   Loader2,
+  Search,
 } from 'lucide-react';
 import {
   RecordItem,
@@ -26,12 +22,19 @@ import {
   cleanPhoneNumber,
 } from '../../lib/utils';
 import { Avatar } from '../mobile/MobileShared';
-import { SPRING_SNAPPY } from '../../lib/motion';
+import {
+  SegmentedControl,
+  GroupedList,
+  ListRow,
+  Skeleton,
+  Card,
+} from '../UIComponents';
 import { DkStatusPill, Overlay } from './DesktopShared';
 import DesktopOverview, { DesktopOverviewMetrics } from './DesktopOverview';
 import DesktopRecords, { SortField } from './DesktopRecords';
 import DesktopPending from './DesktopPending';
 import DesktopAnalytics, { DesktopAnalyticsMetrics } from './DesktopAnalytics';
+import { AnimatePresence } from 'framer-motion';
 
 export const DESKTOP_TABS = [
   'Overview',
@@ -41,6 +44,8 @@ export const DESKTOP_TABS = [
   'KISMATPUR VOTES',
   'DRAFT LIST 2026',
 ];
+
+type ThemePref = 'system' | 'light' | 'dark';
 
 interface DesktopShellProps {
   activeTab: string;
@@ -56,12 +61,10 @@ interface DesktopShellProps {
   setShowUserMenu: (v: boolean) => void;
   setShowIdentityPicker: (v: boolean) => void;
   performLogout: () => void;
-  // Overview & Analytics
   overviewMetrics: DesktopOverviewMetrics;
   analyticsMetrics: DesktopAnalyticsMetrics;
   pct: (n: number) => number;
   goRecords: (status: string, ward?: string, worker?: string, reject?: string) => void;
-  // Records
   data: RecordItem[];
   filteredData: RecordItem[];
   totalCount: number;
@@ -93,7 +96,6 @@ interface DesktopShellProps {
   handleCopyNumbers: () => void;
   exportSelectedCSV: () => void;
   resetFilters: () => void;
-  // Pending DMs
   pendingDms: RecordItem[];
   pendingWards: string[];
   filteredPendingDms: RecordItem[];
@@ -110,7 +112,6 @@ interface DesktopShellProps {
   isWritingDmId: string | null;
   executeDmSentWrite: (item: RecordItem, markState: boolean) => Promise<void>;
   triggerWhatsAppFlow: (item: RecordItem, e?: React.MouseEvent) => void;
-  // Lazy-loaded slots
   voterRollKismatpurNode: React.ReactNode;
   voterRollDraft2026Node: React.ReactNode;
   footerNode: React.ReactNode;
@@ -185,18 +186,32 @@ export default function DesktopShell({
   voterRollDraft2026Node,
   footerNode,
 }: DesktopShellProps) {
-  const prefersReducedMotion = useReducedMotion();
-  const [isTabHidden, setIsTabHidden] = useState(false);
-
   const userBtnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [menuCoords, setMenuCoords] = useState<{ top: number; right: number } | null>(null);
+  const [themePref, setThemePref] = useState<ThemePref>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem('aimim_theme');
+        if (saved === 'light' || saved === 'dark') return saved;
+      } catch {}
+    }
+    return 'system';
+  });
 
-  useEffect(() => {
-    const handleVis = () => setIsTabHidden(document.hidden);
-    document.addEventListener('visibilitychange', handleVis);
-    return () => document.removeEventListener('visibilitychange', handleVis);
-  }, []);
+  const applyTheme = (next: ThemePref) => {
+    setThemePref(next);
+    try {
+      const root = document.documentElement;
+      root.classList.remove('light', 'dark');
+      if (next === 'system') {
+        localStorage.removeItem('aimim_theme');
+      } else {
+        root.classList.add(next);
+        localStorage.setItem('aimim_theme', next);
+      }
+    } catch {}
+  };
 
   useEffect(() => {
     if (!showUserMenu) return;
@@ -222,22 +237,30 @@ export default function DesktopShell({
     };
   }, [showUserMenu, setShowUserMenu]);
 
+  const openSpotlight = () => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
+  };
+
   const renderDesktopTab = () => {
-    if (activeTab === 'KISMATPUR VOTES') {
-      return voterRollKismatpurNode;
-    }
-    if (activeTab === 'DRAFT LIST 2026') {
-      return voterRollDraft2026Node;
-    }
+    if (activeTab === 'KISMATPUR VOTES') return voterRollKismatpurNode;
+    if (activeTab === 'DRAFT LIST 2026') return voterRollDraft2026Node;
+
     if (showSkeleton) {
       return (
         <div className="dk-grid">
-          <div className="dk-col-12 dk-liquid skeleton" style={{ height: 120 }} />
-          <div className="dk-col-8 dk-liquid skeleton" style={{ height: 300 }} />
-          <div className="dk-col-4 dk-liquid skeleton" style={{ height: 300 }} />
+          <div className="dk-col-12">
+            <Skeleton height={120} />
+          </div>
+          <div className="dk-col-8">
+            <Skeleton height={280} />
+          </div>
+          <div className="dk-col-4">
+            <Skeleton height={280} />
+          </div>
         </div>
       );
     }
+
     if (activeTab === 'Overview') {
       return (
         <DesktopOverview
@@ -253,6 +276,7 @@ export default function DesktopShell({
         />
       );
     }
+
     if (activeTab === 'Records') {
       return (
         <DesktopRecords
@@ -292,6 +316,7 @@ export default function DesktopShell({
         />
       );
     }
+
     if (activeTab === 'Pending DMs') {
       return (
         <DesktopPending
@@ -319,6 +344,7 @@ export default function DesktopShell({
         />
       );
     }
+
     return (
       <DesktopAnalytics
         metrics={analyticsMetrics}
@@ -329,168 +355,161 @@ export default function DesktopShell({
   };
 
   return (
-    <div className={`dk-root ${isTabHidden ? 'is-hidden' : ''}`}>
-      <div className="dk-ambient-mesh" aria-hidden="true" />
-
-      <div className="dk-main-wrapper">
-        <header className="dk-header dk-liquid">
-          <div className="dk-header-left">
-            <div className="dk-brand">
-              <img src="/images.jpg" alt="Logo" />
-              <div className="dk-brand-text">
-                <h2>Bandlaguda Jagir</h2>
-                <span>AIMIM · DEV 121</span>
-              </div>
+    <div className="dk-root">
+      {/* Apple Top Navigation Bar (52px, Frosted, Hairline Border) */}
+      <header className="dk-header ios-frosted">
+        <div className="dk-header-left">
+          <div className="dk-brand">
+            <img src="/images.jpg" alt="AIMIM" width={30} height={30} />
+            <div className="dk-brand-text">
+              <h2>Bandlaguda Jagir</h2>
+              <span>AIMIM · DEV 121</span>
             </div>
           </div>
+        </div>
 
-          <div className="dk-header-center">
-            <nav className="dk-nav-horiz" role="navigation" aria-label="Primary Desktop Navigation">
-              {DESKTOP_TABS.map((tab) => {
-                let Ico = LayoutDashboard;
-                if (tab === 'Records' || tab === 'KISMATPUR VOTES' || tab === 'DRAFT LIST 2026') {
-                  Ico = FileText;
-                }
-                if (tab === 'Pending DMs') Ico = Bell;
-                if (tab === 'Analytics') Ico = Layers;
-                const isActive = activeTab === tab;
-                return (
-                  <button
-                    key={tab}
-                    className={`dk-nav-btn ${isActive ? 'is-active' : ''}`}
-                    onClick={() => onTabChange(tab)}
-                    aria-current={isActive ? 'page' : undefined}
-                  >
-                    {isActive && (
-                      <m.span
-                        layoutId={prefersReducedMotion ? undefined : 'dk-nav-pill'}
-                        className="dk-nav-pill"
-                        transition={SPRING_SNAPPY}
-                      />
-                    )}
-                    <span className="dk-nav-btn-inner">
-                      <Ico size={16} />
-                      <span>{tab}</span>
-                      {tab === 'Pending DMs' && pendingDms.length > 0 && (
-                        <span className="dk-nav-badge">{pendingDms.length}</span>
-                      )}
-                    </span>
-                  </button>
-                );
-              })}
-            </nav>
-          </div>
+        <div className="dk-header-center">
+          <nav className="dk-nav-horiz" role="navigation" aria-label="Primary Desktop Navigation">
+            {DESKTOP_TABS.map((tab) => {
+              const isActive = activeTab === tab;
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  className={`dk-nav-btn ${isActive ? 'is-active' : ''}`}
+                  onClick={() => onTabChange(tab)}
+                  aria-current={isActive ? 'page' : undefined}
+                >
+                  <span>{tab}</span>
+                  {tab === 'Pending DMs' && pendingDms.length > 0 && (
+                    <span className="dk-nav-badge">{pendingDms.length}</span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
 
-          <div className="dk-header-right">
+        <div className="dk-header-right">
+          <div
+            className="dk-sync-status"
+            title={syncError || `Synced ${lastSuccessfulSyncTime || ''}`}
+          >
             <div
-              className="dk-sync-status"
-              title={syncError || `Synced ${lastSuccessfulSyncTime || ''}`}
-            >
+              className="dk-sync-dot"
+              style={{
+                backgroundColor: syncError ? 'var(--status-bad)' : 'var(--status-ok)',
+              }}
+            />
+            <span>{syncError ? 'Sync failed' : 'Live'}</span>
+          </div>
+
+          <button
+            type="button"
+            className="dk-icon-btn"
+            onClick={openSpotlight}
+            title="Search (Ctrl+K)"
+            aria-label="Open Spotlight Search"
+          >
+            <Search size={16} />
+          </button>
+
+          <button
+            type="button"
+            className="dk-icon-btn"
+            onClick={() => fetchData()}
+            title="Refresh Data"
+            aria-label="Refresh Data"
+          >
+            <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+          </button>
+
+          <button
+            type="button"
+            className="dk-user-card"
+            ref={userBtnRef}
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowUserMenu(!showUserMenu);
+            }}
+          >
+            <Avatar name={activeIdentity} size={28} />
+            <span>{activeIdentity || 'Member'}</span>
+            <ChevronDown size={14} style={{ color: 'var(--ink-secondary)' }} />
+          </button>
+
+          {showUserMenu &&
+            menuCoords &&
+            typeof document !== 'undefined' &&
+            createPortal(
               <div
-                className="dk-sync-dot"
-                style={{ background: syncError ? 'var(--dk-red)' : 'var(--dk-emerald)' }}
-              />
-              <span>{syncError ? 'Sync failed' : 'Live Sync'}</span>
-            </div>
-
-            <button
-              className="dk-icon-btn"
-              onClick={() => fetchData()}
-              title="Refresh Data"
-              aria-label="Refresh Data"
-            >
-              <RefreshCw size={18} className={loading ? 'animate-spin' : ''} />
-            </button>
-
-            <div style={{ position: 'relative' }}>
-              <button
-                className="dk-user-card"
-                ref={userBtnRef}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setShowUserMenu(!showUserMenu);
+                ref={menuRef}
+                className="dk-popover"
+                style={{
+                  position: 'fixed',
+                  top: menuCoords.top,
+                  right: menuCoords.right,
+                  zIndex: 9999,
                 }}
               >
-                <Avatar name={activeIdentity} size={28} />
-                <div className="dk-user-info">
-                  <b>{activeIdentity || 'Member'}</b>
-                </div>
-                <ChevronDown size={14} style={{ color: 'var(--dk-ink-muted)', marginLeft: 4 }} />
-              </button>
-              {showUserMenu &&
-                menuCoords &&
-                typeof document !== 'undefined' &&
-                createPortal(
-                  <div
-                    ref={menuRef}
-                    className="dk-glass"
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <span
                     style={{
-                      position: 'fixed',
-                      top: menuCoords.top,
-                      right: menuCoords.right,
-                      zIndex: 9999,
-                      padding: 8,
-                      minWidth: 200,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 4,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      color: 'var(--ink-secondary)',
+                      padding: '0 4px',
                     }}
                   >
-                    <div
-                      style={{
-                        padding: '8px 12px',
-                        fontSize: 12,
-                        fontWeight: 600,
-                        color: 'var(--dk-ink-muted)',
-                        borderBottom: '1px solid var(--dk-border)',
-                        margin: '0 0 4px 0',
-                      }}
-                    >
-                      Profile Options
-                    </div>
-                    <button
-                      className="dk-btn dk-btn-ghost dk-w-full"
-                      style={{ justifyContent: 'flex-start' }}
-                      onClick={() => {
-                        setShowIdentityPicker(true);
-                        setShowUserMenu(false);
-                      }}
-                    >
-                      <Users size={16} /> Change Member
-                    </button>
-                    <button
-                      className="dk-btn dk-btn-ghost dk-w-full"
-                      style={{ justifyContent: 'flex-start', color: 'var(--dk-red)' }}
-                      onClick={() => {
-                        performLogout();
-                        setShowUserMenu(false);
-                      }}
-                    >
-                      <LogOut size={16} /> Log out
-                    </button>
-                  </div>,
-                  document.body
-                )}
-            </div>
-          </div>
-        </header>
+                    Appearance
+                  </span>
+                  <SegmentedControl
+                    value={themePref}
+                    onChange={(v) => applyTheme(v as ThemePref)}
+                    ariaLabel="Appearance theme"
+                    options={[
+                      { label: 'System', value: 'system' },
+                      { label: 'Light', value: 'light' },
+                      { label: 'Dark', value: 'dark' },
+                    ]}
+                  />
+                </div>
 
-        <main className="dk-content" role="main">
-          <AnimatePresence mode="wait">
-            <m.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2 }}
-            >
-              {renderDesktopTab()}
-            </m.div>
-          </AnimatePresence>
-        </main>
+                <div style={{ height: 1, backgroundColor: 'var(--divider)', margin: '4px 0' }} />
 
-        {footerNode}
-      </div>
+                <button
+                  type="button"
+                  className="dk-btn dk-btn-ghost dk-w-full"
+                  style={{ justifyContent: 'flex-start' }}
+                  onClick={() => {
+                    setShowIdentityPicker(true);
+                    setShowUserMenu(false);
+                  }}
+                >
+                  <Users size={16} /> Switch Member
+                </button>
+                <button
+                  type="button"
+                  className="dk-btn dk-btn-ghost dk-w-full"
+                  style={{ justifyContent: 'flex-start', color: 'var(--status-bad)' }}
+                  onClick={() => {
+                    performLogout();
+                    setShowUserMenu(false);
+                  }}
+                >
+                  <LogOut size={16} /> Log out
+                </button>
+              </div>,
+              document.body
+            )}
+        </div>
+      </header>
+
+      <main className="dk-content" role="main">
+        {renderDesktopTab()}
+      </main>
+
+      {footerNode}
 
       {/* Desktop Record Details Drawer */}
       <AnimatePresence>
@@ -500,85 +519,135 @@ export default function DesktopShell({
               <div className="dk-drawer-header">
                 <div>
                   <DkStatusPill status={selectedRecord.status} />
-                  <h2>{selectedRecord.name}</h2>
-                  <span className="dk-mono">Ref: {selectedRecord.refId}</span>
+                  <h2 style={{ margin: '8px 0 4px' }}>{selectedRecord.name}</h2>
+                  <span className="caption tabular-nums">Ref: {selectedRecord.refId}</span>
                 </div>
-                <button className="dk-icon-btn" onClick={closeRecord} aria-label="Close drawer">
-                  <X size={20} />
+                <button
+                  type="button"
+                  className="dk-icon-btn"
+                  onClick={closeRecord}
+                  aria-label="Close drawer"
+                >
+                  <X size={18} />
                 </button>
               </div>
 
               <div className="dk-drawer-body">
-                <div className="dk-info-grid">
-                  <div className="dk-info-box">
-                    <small>Ward</small>
-                    <b>{selectedRecord.locality}</b>
-                  </div>
-                  <div className="dk-info-box">
-                    <small>Form</small>
-                    <b>{normalizeForm(selectedRecord.type)}</b>
-                  </div>
-                  <div className="dk-info-box">
-                    <small>Applied</small>
-                    <b>{selectedRecord.appliedDate}</b>
-                  </div>
-                  <div className="dk-info-box">
-                    <small>Member</small>
-                    <b>{selectedRecord.worker}</b>
-                  </div>
-                  {selectedRecord.dmSent && (
-                    <div className="dk-info-box dk-wide">
-                      <small>DM Sent</small>
-                      <b>
-                        {selectedRecord.dmSentBy || '—'} · {selectedRecord.dmSentAt || ''}
-                      </b>
-                    </div>
-                  )}
-                  {isRejected(selectedRecord.status) && selectedRecord.rejectReason !== '—' && (
-                    <div className="dk-info-box dk-wide dk-box-red">
-                      <small>Rejection reason</small>
-                      <b>{selectedRecord.rejectReason}</b>
-                    </div>
-                  )}
-                  {selectedRecord.remarks !== '—' && (
-                    <div className="dk-info-box dk-wide">
-                      <small>Remarks</small>
-                      <b>{selectedRecord.remarks}</b>
-                    </div>
-                  )}
-                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                  <GroupedList header="Application Details">
+                    <ListRow
+                      title="Ward"
+                      trailing={
+                        <span style={{ color: 'var(--ink-secondary)' }}>
+                          {selectedRecord.locality}
+                        </span>
+                      }
+                    />
+                    <ListRow
+                      title="Form Type"
+                      trailing={
+                        <span style={{ color: 'var(--ink-secondary)' }}>
+                          {normalizeForm(selectedRecord.type)}
+                        </span>
+                      }
+                    />
+                    <ListRow
+                      title="Applied Date"
+                      trailing={
+                        <span className="tabular-nums" style={{ color: 'var(--ink-secondary)' }}>
+                          {selectedRecord.appliedDate}
+                        </span>
+                      }
+                    />
+                    <ListRow
+                      title="Member"
+                      trailing={
+                        <span style={{ color: 'var(--ink-secondary)' }}>
+                          {selectedRecord.worker}
+                        </span>
+                      }
+                    />
+                    {selectedRecord.dmSent && (
+                      <ListRow
+                        title="DM Sent"
+                        subtitle={`${selectedRecord.dmSentBy || '—'} · ${
+                          selectedRecord.dmSentAt || ''
+                        }`}
+                      />
+                    )}
+                    {isRejected(selectedRecord.status) &&
+                      selectedRecord.rejectReason !== '—' && (
+                        <ListRow
+                          title={
+                            <span style={{ color: 'var(--status-bad)' }}>Rejection Reason</span>
+                          }
+                          subtitle={selectedRecord.rejectReason}
+                        />
+                      )}
+                    {selectedRecord.remarks !== '—' && (
+                      <ListRow title="Remarks" subtitle={selectedRecord.remarks} />
+                    )}
+                  </GroupedList>
 
-                <div className="dk-preview-body" style={{ marginTop: 24 }}>
-                  <label className="dk-label">Communication Template</label>
-                  <div className="dk-select-wrap">
-                    <select
-                      className="dk-select"
-                      value={msgTemplate}
-                      onChange={(e) => setMsgTemplate(e.target.value)}
-                    >
-                      <option value="auto">Auto-Detect Status</option>
-                      <option value="approved">Approval Announcement</option>
-                      <option value="rejected">Correction Request</option>
-                      <option value="pending">Review Underway Update</option>
-                    </select>
-                    <ChevronDown size={18} className="dk-select-icon" />
-                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <label htmlFor="dk-drawer-template" className="ios-group-header">
+                      Communication Template
+                    </label>
+                    <div style={{ position: 'relative' }}>
+                      <select
+                        id="dk-drawer-template"
+                        value={msgTemplate}
+                        onChange={(e) => setMsgTemplate(e.target.value)}
+                        style={{
+                          width: '100%',
+                          height: 44,
+                          padding: '0 40px 0 14px',
+                          borderRadius: 'var(--r-md)',
+                          border: '1px solid var(--hairline)',
+                          backgroundColor: 'var(--bg-page)',
+                          color: 'var(--ink-primary)',
+                          fontSize: 14,
+                          appearance: 'none',
+                          WebkitAppearance: 'none',
+                        }}
+                      >
+                        <option value="auto">Auto-Detect Status</option>
+                        <option value="approved">Approval Announcement</option>
+                        <option value="rejected">Correction Request</option>
+                        <option value="pending">Review Underway Update</option>
+                      </select>
+                      <ChevronDown
+                        size={16}
+                        style={{
+                          position: 'absolute',
+                          right: 12,
+                          top: '50%',
+                          transform: 'translateY(-50%)',
+                          color: 'var(--ink-secondary)',
+                          pointerEvents: 'none',
+                        }}
+                      />
+                    </div>
 
-                  <div className="dk-msg-box">
-                    <p>{getWhatsAppMessageText(selectedRecord, msgTemplate)}</p>
+                    <Card style={{ backgroundColor: 'var(--bg-page)', padding: 16 }}>
+                      <p style={{ whiteSpace: 'pre-line', fontSize: 14 }}>
+                        {getWhatsAppMessageText(selectedRecord, msgTemplate)}
+                      </p>
+                    </Card>
                   </div>
                 </div>
               </div>
 
               <div className="dk-drawer-actions">
                 <button
+                  type="button"
                   className="dk-btn dk-btn-secondary dk-w-full"
-                  style={{ marginBottom: 16 }}
+                  style={{ marginBottom: 8 }}
                   onClick={() => executeDmSentWrite(selectedRecord, !selectedRecord.dmSent)}
                   disabled={isWritingDmId === selectedRecord.id}
                 >
                   {isWritingDmId === selectedRecord.id ? (
-                    <Loader2 size={18} className="animate-spin" />
+                    <Loader2 size={16} className="animate-spin" />
                   ) : selectedRecord.dmSent ? (
                     'Undo DM Sent status'
                   ) : (
@@ -588,6 +657,7 @@ export default function DesktopShell({
 
                 <div className="dk-btn-group">
                   <button
+                    type="button"
                     className="dk-btn dk-btn-primary dk-w-full"
                     onClick={() => triggerWhatsAppFlow(selectedRecord)}
                     disabled={
@@ -595,7 +665,7 @@ export default function DesktopShell({
                       !cleanPhoneNumber(selectedRecord.phone).isValid
                     }
                   >
-                    <MessageCircle size={18} /> WhatsApp
+                    <MessageCircle size={16} /> WhatsApp
                   </button>
                   <a
                     href={
@@ -611,7 +681,7 @@ export default function DesktopShell({
                         : ''
                     }`}
                   >
-                    <Phone size={18} /> Call
+                    <Phone size={16} /> Call
                   </a>
                 </div>
               </div>

@@ -30,7 +30,7 @@ export const AnimatedNumber = React.memo(({ value, format = false }: AnimatedNum
     }
 
     const controls = animate(motionVal, target, {
-      duration: 0.75,
+      duration: 0.65,
       ease: [0.16, 1, 0.3, 1],
       onUpdate: (latest) => {
         if (spanRef.current) {
@@ -49,7 +49,7 @@ export const AnimatedNumber = React.memo(({ value, format = false }: AnimatedNum
   }, [value, format, motionVal, prefersReducedMotion]);
 
   return (
-    <span ref={spanRef}>
+    <span ref={spanRef} className="tabular-nums">
       {format ? value.toLocaleString('en-IN') : value}
     </span>
   );

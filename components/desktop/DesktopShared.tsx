@@ -3,45 +3,28 @@
 
 import React from 'react';
 import { m } from 'framer-motion';
-import { ShieldCheck, UserX, Clock } from 'lucide-react';
 import { isApproved, isRejected } from '../../lib/utils';
-import { getInitialAndColor } from '../mobile/MobileShared';
+import { Badge } from '../UIComponents';
+import { Avatar } from '../mobile/MobileShared';
 import { backdropVariants, modalVariants, drawerVariants } from '../../lib/motion';
 
 export const DkStatusPill = React.memo(({ status }: { status: string }) => {
   if (isApproved(status)) {
-    return (
-      <span className="dk-status dk-status-ok">
-        <ShieldCheck size={14} /> Approved
-      </span>
-    );
+    return <Badge tone="approved">Approved</Badge>;
   }
   if (isRejected(status)) {
-    return (
-      <span className="dk-status dk-status-bad">
-        <UserX size={14} /> Rejected
-      </span>
-    );
+    return <Badge tone="rejected">Rejected</Badge>;
   }
-  return (
-    <span className="dk-status dk-status-warn">
-      <Clock size={14} /> Pending
-    </span>
-  );
+  return <Badge tone="pending">Pending</Badge>;
 });
 DkStatusPill.displayName = 'DkStatusPill';
 
-export const DkMemberBadge = React.memo(({ name }: { name: string }) => {
-  const { initial, color } = getInitialAndColor(name);
-  return (
-    <span className="dk-member">
-      <div className="dk-avatar" style={{ background: color }}>
-        {initial}
-      </div>
-      {name}
-    </span>
-  );
-});
+export const DkMemberBadge = React.memo(({ name }: { name: string }) => (
+  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+    <Avatar name={name} size={26} />
+    <span>{name}</span>
+  </span>
+));
 DkMemberBadge.displayName = 'DkMemberBadge';
 
 export type OverlayVariant = 'center' | 'sheet' | 'drawer';
@@ -65,7 +48,10 @@ export const Overlay = ({
       : variant === 'sheet'
       ? {
           hidden: { y: '100%' },
-          visible: { y: 0, transition: { type: 'spring' as const, stiffness: 360, damping: 34 } },
+          visible: {
+            y: 0,
+            transition: { type: 'spring' as const, stiffness: 400, damping: 35 },
+          },
           exit: { y: '100%', transition: { duration: 0.2 } },
         }
       : modalVariants;
@@ -87,7 +73,7 @@ export const Overlay = ({
         onPointerDown={onClose}
       />
       <m.div
-        className={`glass glass-strong panel panel-${variant}`}
+        className={`panel panel-${variant}`}
         variants={panelVariants}
         initial="hidden"
         animate="visible"

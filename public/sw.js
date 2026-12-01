@@ -1,8 +1,7 @@
-const CACHE_NAME = 'aimim-portal-v1.0.0';
+﻿const CACHE_NAME = 'aimim-portal-v2.0.0';
 
 // Core assets to pre-cache on install
 const ASSETS_TO_CACHE = [
-  '/',
   '/images.jpg',
   '/manifest.json',
   '/icons/icon-192.png',
@@ -30,9 +29,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames.map((cacheName) => {
-          // Delete old caches when a new version activates
           if (cacheName !== CACHE_NAME) {
-            console.log('Deleting old cache:', cacheName);
             return caches.delete(cacheName);
           }
         })
@@ -44,21 +41,18 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // STRICT RULE: NEVER cache Google Apps Script API calls or non-GET requests
+  // STRICT RULE: NEVER cache API routes or non-GET requests
   if (
     event.request.method !== 'GET' ||
-    url.hostname === 'script.google.com' ||
-    url.hostname === 'script.googleusercontent.com' ||
     url.pathname.startsWith('/api/')
   ) {
-    return; // Bypass service worker completely
+    return;
   }
 
-  // Network-first strategy for UI and assets to ensure the app is always up to date
+  // Network-first strategy for UI and assets
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        // If valid response, clone and update cache
         if (response && response.status === 200 && response.type === 'basic') {
           const responseToCache = response.clone();
           caches.open(CACHE_NAME).then((cache) => {
@@ -68,7 +62,6 @@ self.addEventListener('fetch', (event) => {
         return response;
       })
       .catch(() => {
-        // If network fails (offline), serve from cache
         return caches.match(event.request);
       })
   );

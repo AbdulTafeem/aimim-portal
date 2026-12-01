@@ -2,12 +2,13 @@
 'use client';
 
 import React from 'react';
-import { Layers, Clock, ShieldCheck, UserX, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { RecordItem, formatRef } from '../../lib/utils';
 import { AnimatedNumber } from '../AnimatedNumber';
 import { DkRing } from '../Rings';
 import { todayLabel, greetingFor } from '../mobile/MobileShared';
 import { DkStatusPill } from './DesktopShared';
+import { Button } from '../UIComponents';
 
 export interface DesktopOverviewMetrics {
   total: number;
@@ -40,154 +41,230 @@ function DesktopOverviewComponent({
 }: DesktopOverviewProps) {
   const clampScale = (v: number) => Math.max(0, Math.min(1, v));
 
+  const kpis = [
+    {
+      label: 'Total Applications',
+      status: 'All',
+      value: metrics.total,
+      dotColor: 'var(--ink-primary)',
+    },
+    {
+      label: 'Pending Review',
+      status: 'Pending',
+      value: metrics.pending,
+      dotColor: 'var(--status-warn)',
+    },
+    {
+      label: 'Approved',
+      status: 'Approved',
+      value: metrics.approved,
+      dotColor: 'var(--status-ok)',
+    },
+    {
+      label: 'Rejected',
+      status: 'Rejected',
+      value: metrics.rejected,
+      dotColor: 'var(--status-bad)',
+    },
+  ];
+
   return (
-    <div className="dk-overview">
+    <div>
       <div className="dk-page-header">
         <h1>
-          {greetingFor()}, <span className="dk-shiny-name">{firstName}</span>
+          {greetingFor()}, {firstName}
         </h1>
-        <p>{todayLabel()} · Voter ID Team Portal</p>
+        <p>{todayLabel()} · Bandlaguda Jagir Voter ID Portal</p>
       </div>
 
       <div className="dk-grid">
+        {/* 4 KPI Cards */}
         <div className="dk-col-12 dk-kpi-row">
-          {[
-            { label: 'Total Applications', value: metrics.total, color: 'var(--dk-ink)', icon: Layers },
-            { label: 'Pending Review', value: metrics.pending, color: 'var(--dk-amber)', icon: Clock },
-            { label: 'Approved', value: metrics.approved, color: 'var(--dk-emerald)', icon: ShieldCheck },
-            { label: 'Rejected', value: metrics.rejected, color: 'var(--dk-red)', icon: UserX },
-          ].map((k) => (
-            <div
+          {kpis.map((k) => (
+            <button
               key={k.label}
-              className="dk-liquid dk-kpi-card"
-              onClick={() => onGoRecords(k.label.split(' ')[0])}
+              type="button"
+              className="dk-kpi-card"
+              style={{ textAlign: 'left' }}
+              onClick={() => onGoRecords(k.status)}
             >
               <div className="dk-kpi-top">
-                <span className="dk-eyebrow">{k.label}</span>
-                <k.icon size={18} color={k.color} />
+                <span
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: 'var(--r-pill)',
+                    backgroundColor: k.dotColor,
+                    flexShrink: 0,
+                  }}
+                  aria-hidden="true"
+                />
+                <span>{k.label}</span>
               </div>
               <div className="dk-kpi-value">
-                <AnimatedNumber value={k.value} />
+                <AnimatedNumber value={k.value} format />
               </div>
-            </div>
+            </button>
           ))}
         </div>
 
-        <div className="dk-col-8 dk-liquid dk-card">
+        {/* Approval Progress Card */}
+        <div className="dk-col-8 dk-card">
           <div className="dk-card-header">
             <h2>Approval progress</h2>
           </div>
-          <div className="dk-approval-split">
-            <div className="dk-ring-wrap">
-              <DkRing value={metrics.approvalRate} size={150} stroke={14} />
+
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 32,
+              flex: 1,
+            }}
+          >
+            <div style={{ flexShrink: 0 }}>
+              <DkRing value={metrics.approvalRate} size={140} stroke={12} />
             </div>
-            <div className="dk-legend-stack">
-              <div className="dk-legend-item">
-                <span>
-                  <span className="dk-dot" style={{ background: 'var(--dk-emerald)' }} /> Approved
-                </span>
-                <b>
-                  <AnimatedNumber value={metrics.approved} />
-                </b>
-              </div>
-              <div className="dk-legend-item">
-                <span>
-                  <span className="dk-dot" style={{ background: 'var(--dk-amber)' }} /> Pending
-                </span>
-                <b>
-                  <AnimatedNumber value={metrics.pending} />
-                </b>
-              </div>
-              <div className="dk-legend-item">
-                <span>
-                  <span className="dk-dot" style={{ background: 'var(--dk-red)' }} /> Rejected
-                </span>
-                <b>
-                  <AnimatedNumber value={metrics.rejected} />
-                </b>
-              </div>
-              <div className="dk-stack-bar-wrap">
-                <div className="dk-stack-bar">
-                  <div
-                    className="dk-stack-bar-seg"
-                    style={{
-                      width: `${pct(metrics.approved)}%`,
-                      background: 'var(--dk-emerald)',
-                    }}
-                  />
-                  <div
-                    className="dk-stack-bar-seg"
-                    style={{
-                      width: `${pct(metrics.pending)}%`,
-                      background: 'var(--dk-amber)',
-                    }}
-                  />
-                  <div
-                    className="dk-stack-bar-seg"
-                    style={{
-                      width: `${pct(metrics.rejected)}%`,
-                      background: 'var(--dk-red)',
-                    }}
-                  />
+
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {[
+                { label: 'Approved', val: metrics.approved, color: 'var(--status-ok)' },
+                { label: 'Pending', val: metrics.pending, color: 'var(--status-warn)' },
+                { label: 'Rejected', val: metrics.rejected, color: 'var(--status-bad)' },
+              ].map((row) => (
+                <div
+                  key={row.label}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    fontSize: 14,
+                    color: 'var(--ink-secondary)',
+                  }}
+                >
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <span
+                      style={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: 'var(--r-pill)',
+                        backgroundColor: row.color,
+                      }}
+                    />
+                    {row.label}
+                  </span>
+                  <b
+                    className="tabular-nums"
+                    style={{ fontSize: 17, fontWeight: 600, color: 'var(--ink-primary)' }}
+                  >
+                    <AnimatedNumber value={row.val} format />
+                  </b>
                 </div>
+              ))}
+
+              <div
+                style={{
+                  display: 'flex',
+                  height: 8,
+                  borderRadius: 'var(--r-pill)',
+                  overflow: 'hidden',
+                  gap: 2,
+                  backgroundColor: 'var(--bg-control)',
+                  marginTop: 4,
+                }}
+              >
+                <div
+                  style={{
+                    width: `${pct(metrics.approved)}%`,
+                    backgroundColor: 'var(--status-ok)',
+                    height: '100%',
+                  }}
+                />
+                <div
+                  style={{
+                    width: `${pct(metrics.pending)}%`,
+                    backgroundColor: 'var(--status-warn)',
+                    height: '100%',
+                  }}
+                />
+                <div
+                  style={{
+                    width: `${pct(metrics.rejected)}%`,
+                    backgroundColor: 'var(--status-bad)',
+                    height: '100%',
+                  }}
+                />
               </div>
             </div>
           </div>
         </div>
 
-        <div
-          className={`dk-col-4 dk-liquid dk-card ${
-            metrics.pendingDmsCount > 0 ? 'dk-alert-card' : ''
-          }`}
-        >
+        {/* Action Desk Summary Card */}
+        <div className="dk-col-4 dk-card" style={{ justifyContent: 'space-between' }}>
           <div className="dk-card-header">
-            <span className="dk-eyebrow" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              {metrics.pendingDmsCount > 0 && (
-                <span
-                  style={{
-                    width: '8px',
-                    height: '8px',
-                    borderRadius: '50%',
-                    background: 'var(--dk-red)',
-                  }}
-                />
-              )}
-              Action desk
-            </span>
+            <h2>Action desk</h2>
           </div>
-          <div className="dk-action-center">
+
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              textAlign: 'center',
+              flex: 1,
+              gap: 12,
+            }}
+          >
             <div
-              className="dk-action-num"
+              className="tabular-nums"
               style={{
-                color: metrics.pendingDmsCount > 0 ? 'var(--dk-red)' : 'var(--dk-emerald)',
+                fontSize: 40,
+                fontWeight: 600,
+                lineHeight: 1.1,
+                color:
+                  metrics.pendingDmsCount > 0 ? 'var(--status-warn)' : 'var(--status-ok)',
               }}
             >
-              <AnimatedNumber value={metrics.pendingDmsCount} />
+              <AnimatedNumber value={metrics.pendingDmsCount} format />
             </div>
-            <p className="dk-action-sub">applicants pending status DM update</p>
-            <button
-              className="dk-btn dk-btn-primary dk-w-full"
+            <p className="caption">applicants awaiting WhatsApp status update</p>
+            <Button
+              type="button"
+              variant="primary"
+              block
               onClick={() => onNavigateTab('Pending DMs')}
             >
               Review queue <ChevronRight size={18} />
-            </button>
+            </Button>
           </div>
         </div>
 
-        <div className="dk-col-6 dk-liquid dk-card">
+        {/* Ward Overview Card */}
+        <div className="dk-col-6 dk-card">
           <div className="dk-card-header">
             <h2>Ward overview</h2>
-            <span className="dk-muted-text">Click to filter</span>
+            <span className="caption">Select to filter</span>
           </div>
+
           <div className="dk-list-bars">
             {metrics.wardSummaries.map((w) => {
               const ratio = clampScale(w.total / (metrics.maxWardTotal || 1));
               return (
-                <div key={w.name} className="dk-bar-row" onClick={() => onGoRecords('All', w.name)}>
+                <button
+                  key={w.name}
+                  type="button"
+                  className="dk-bar-row"
+                  style={{ textAlign: 'left', width: '100%' }}
+                  onClick={() => onGoRecords('All', w.name)}
+                >
                   <div className="dk-bar-labels">
-                    <span className="dk-bar-title">{w.name}</span>
-                    <span className="dk-bar-val">
-                      {w.total} <span className="dk-muted-text">({w.pending} pending)</span>
+                    <span style={{ fontWeight: 600 }}>{w.name}</span>
+                    <span className="tabular-nums" style={{ fontWeight: 600 }}>
+                      {w.total}{' '}
+                      <span style={{ fontWeight: 400, color: 'var(--ink-secondary)' }}>
+                        ({w.pending} pending)
+                      </span>
                     </span>
                   </div>
                   <div className="dk-progress">
@@ -196,30 +273,64 @@ function DesktopOverviewComponent({
                       style={{ transform: `scaleX(${ratio})` }}
                     />
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
         </div>
 
-        <div className="dk-col-6 dk-liquid dk-card">
+        {/* Recent Activity Card */}
+        <div className="dk-col-6 dk-card">
           <div className="dk-card-header">
             <h2>Recent activity</h2>
           </div>
-          <div className="dk-recent-list">
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             {metrics.recentRecords.length === 0 ? (
-              <p className="dk-muted-text">No recent activity.</p>
+              <p className="caption">No recent activity.</p>
             ) : (
               metrics.recentRecords.map((r) => (
-                <div key={r.id} className="dk-recent-item" onClick={() => onSelectRecent(r)}>
-                  <div className="dk-recent-info">
-                    <b>{r.name}</b>
-                    <span>
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => onSelectRecent(r)}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 12,
+                    padding: '10px 12px',
+                    borderRadius: 'var(--r-md)',
+                    textAlign: 'left',
+                    width: '100%',
+                    minHeight: 48,
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.backgroundColor = 'var(--bg-control)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = 'transparent';
+                  }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div
+                      style={{
+                        fontSize: 14,
+                        fontWeight: 600,
+                        color: 'var(--ink-primary)',
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                      }}
+                    >
+                      {r.name}
+                    </div>
+                    <div className="caption tabular-nums">
                       {r.refId === '—' ? 'No ref yet' : formatRef(r.refId)} · {r.locality}
-                    </span>
+                    </div>
                   </div>
                   <DkStatusPill status={r.status} />
-                </div>
+                </button>
               ))
             )}
           </div>

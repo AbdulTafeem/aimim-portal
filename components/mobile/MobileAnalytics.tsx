@@ -1,11 +1,11 @@
 // components/mobile/MobileAnalytics.tsx
 'use client';
 
-import React from 'react';
-import { m } from 'framer-motion';
-import { GlassSurface } from '../LiquidGlass';
-import { SPRING_SNAPPY, stagger } from '../../lib/motion';
-import { MemberBadge } from './MobileShared';
+import React, { useMemo } from 'react';
+import { ChevronRight } from 'lucide-react';
+import { AnimatedNumber } from '../AnimatedNumber';
+import { Card, GroupedList, ListRow, Badge } from '../UIComponents';
+import { Avatar } from './MobileShared';
 
 export interface MobileAnalyticsMetrics {
   rejected: number;
@@ -23,191 +23,294 @@ interface MobileAnalyticsProps {
   onGoRecords: (status: string, ward?: string, worker?: string, reject?: string) => void;
 }
 
-function MobileAnalyticsComponent({ metrics, pct, onGoRecords }: MobileAnalyticsProps) {
+function MobileAnalyticsComponent({
+  metrics,
+  pct,
+  onGoRecords,
+}: MobileAnalyticsProps) {
   const clampScale = (ratio: number) => Math.max(0, Math.min(1, ratio));
 
+  const totalPendingAged = useMemo(
+    () =>
+      metrics.aging['0-3'] +
+      metrics.aging['4-7'] +
+      metrics.aging['8+'] +
+      metrics.aging.unknown,
+    [metrics.aging]
+  );
+
+  const agingBuckets = [
+    {
+      key: '0-3',
+      label: '0–3 days',
+      count: metrics.aging['0-3'],
+      color: 'var(--status-ok)',
+    },
+    {
+      key: '4-7',
+      label: '4–7 days',
+      count: metrics.aging['4-7'],
+      color: 'var(--status-warn)',
+    },
+    {
+      key: '8+',
+      label: '8+ days overdue',
+      count: metrics.aging['8+'],
+      color: 'var(--status-bad)',
+    },
+  ];
+
   return (
-    <m.div
-      key="analytics"
-      initial={{ opacity: 0, y: 10, scale: 0.985 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.985 }}
-      transition={SPRING_SNAPPY}
-      className="m-stack"
-    >
-      <GlassSurface variant="card" className="m-card reveal">
-        <h2 style={{ fontSize: 20, fontWeight: 800, marginBottom: 16 }}>Pending aging</h2>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          <div onClick={() => onGoRecords('Pending')}>
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: 8,
-                fontSize: 14,
-              }}
-            >
-              <b style={{ color: 'var(--ink)' }}>0-3 days</b>
-              <span style={{ fontWeight: 700, color: 'var(--ink-3)' }}>{metrics.aging['0-3']}</span>
-            </div>
-            <div className="bar">
-              <div
-                className="bar-fill"
-                style={{
-                  transform: `scaleX(${clampScale(pct(metrics.aging['0-3']) / 100)})`,
-                  background: '#10b981',
-                }}
-              />
-            </div>
-          </div>
-
-          <div onClick={() => onGoRecords('Pending')}>
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: 8,
-                fontSize: 14,
-              }}
-            >
-              <b style={{ color: 'var(--ink)' }}>4-7 days</b>
-              <span style={{ fontWeight: 700, color: 'var(--ink-3)' }}>{metrics.aging['4-7']}</span>
-            </div>
-            <div className="bar">
-              <div
-                className="bar-fill"
-                style={{
-                  transform: `scaleX(${clampScale(pct(metrics.aging['4-7']) / 100)})`,
-                  background: '#f59e0b',
-                }}
-              />
-            </div>
-          </div>
-
-          <div onClick={() => onGoRecords('Pending')}>
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: 8,
-                fontSize: 14,
-              }}
-            >
-              <b style={{ color: '#ef4444' }}>8+ days</b>
-              <span style={{ fontWeight: 700, color: '#ef4444' }}>{metrics.aging['8+']}</span>
-            </div>
-            <div className="bar">
-              <div
-                className="bar-fill"
-                style={{
-                  transform: `scaleX(${clampScale(pct(metrics.aging['8+']) / 100)})`,
-                  background: '#ef4444',
-                }}
-              />
-            </div>
-          </div>
-
-          {metrics.aging.unknown > 0 && (
-            <div style={{ fontSize: 12, color: 'var(--ink-3)', fontWeight: 600, marginTop: 4 }}>
-              Unknown date: {metrics.aging.unknown}
-            </div>
-          )}
+    <div className="ios-m-stack">
+      {/* 1. Apple Health-Style Pending Aging Card */}
+      <Card>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'baseline',
+            justifyContent: 'space-between',
+            gap: 12,
+            marginBottom: 4,
+          }}
+        >
+          <h3>Pending aging</h3>
+          <button
+            type="button"
+            onClick={() => onGoRecords('Pending')}
+            style={{
+              fontSize: 14,
+              fontWeight: 600,
+              color: 'var(--accent)',
+              minHeight: 44,
+              padding: '0 4px',
+            }}
+          >
+            View all
+          </button>
         </div>
-      </GlassSurface>
 
-      <GlassSurface variant="card" className="m-card reveal" {...stagger(1)}>
-        <h2 style={{ fontSize: 20, fontWeight: 800, marginBottom: 16 }}>Rejection reasons</h2>
-        {metrics.rejectBreakdown.length === 0 && <p className="muted">No rejected applications found.</p>}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          {metrics.rejectBreakdown.slice(0, 5).map(([reason, count]) => {
-            const ratio = metrics.rejected > 0 ? count / metrics.rejected : 0;
-            return (
-              <div key={reason} onClick={() => onGoRecords('Rejected', 'All', 'All', reason)}>
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'flex-start',
-                    marginBottom: 8,
-                    fontSize: 14,
-                  }}
-                >
-                  <b style={{ color: 'var(--ink)', flex: 1, paddingRight: 10, lineHeight: 1.2 }}>
-                    {reason}
-                  </b>
-                  <span style={{ fontWeight: 700, color: 'var(--ink-3)' }}>{count}</span>
-                </div>
-                <div className="bar">
-                  <div
-                    className="bar-fill"
-                    style={{
-                      transform: `scaleX(${clampScale(ratio)})`,
-                      background: '#ef4444',
-                    }}
-                  />
-                </div>
-              </div>
-            );
-          })}
+        <div
+          style={{
+            fontSize: 34,
+            fontWeight: 600,
+            lineHeight: 1.1,
+            letterSpacing: '-0.374px',
+            color: 'var(--ink-primary)',
+            marginBottom: 16,
+          }}
+          className="tabular-nums"
+        >
+          <AnimatedNumber value={totalPendingAged} format />{' '}
+          <span
+            style={{
+              fontSize: 14,
+              fontWeight: 400,
+              letterSpacing: '-0.224px',
+              color: 'var(--ink-secondary)',
+            }}
+          >
+            pending review
+          </span>
         </div>
-      </GlassSurface>
 
-      <GlassSurface variant="card" className="m-card reveal" {...stagger(2)}>
-        <h2 style={{ fontSize: 20, fontWeight: 800, marginBottom: 16 }}>Team performance</h2>
-        {metrics.memberReport.length === 0 && <p className="muted">No assigned records yet.</p>}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          {metrics.memberReport.map(([member, stats]) => (
-            <div key={member}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          {agingBuckets.map((bucket) => (
+            <button
+              key={bucket.key}
+              type="button"
+              onClick={() => onGoRecords('Pending')}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6,
+                textAlign: 'left',
+                width: '100%',
+                minHeight: 44,
+              }}
+            >
               <div
                 style={{
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  marginBottom: 8,
-                  fontWeight: 700,
                   fontSize: 14,
                 }}
               >
-                <MemberBadge name={member} />
                 <span
-                  style={{ color: 'var(--emerald)', textDecoration: 'underline', cursor: 'pointer' }}
-                  onClick={() => onGoRecords('All', 'All', member)}
+                  style={{
+                    fontWeight: bucket.key === '8+' ? 600 : 400,
+                    color:
+                      bucket.key === '8+' ? 'var(--status-bad)' : 'var(--ink-primary)',
+                  }}
                 >
-                  {stats.total} total
+                  {bucket.label}
+                </span>
+                <span
+                  className="tabular-nums"
+                  style={{
+                    fontWeight: 600,
+                    color:
+                      bucket.key === '8+' ? 'var(--status-bad)' : 'var(--ink-secondary)',
+                  }}
+                >
+                  {bucket.count}
                 </span>
               </div>
-              <div
-                style={{
-                  display: 'flex',
-                  gap: 6,
-                  fontSize: 12,
-                  fontWeight: 600,
-                  color: 'var(--ink-3)',
-                  marginTop: 4,
-                  flexWrap: 'wrap',
-                }}
-              >
-                <span style={{ background: '#e5e7eb', padding: '4px 8px', borderRadius: 6 }}>
-                  {stats.approved} App
-                </span>
-                <span style={{ background: '#e5e7eb', padding: '4px 8px', borderRadius: 6 }}>
-                  {stats.rejected} Rej
-                </span>
-                <span style={{ background: '#e5e7eb', padding: '4px 8px', borderRadius: 6 }}>
-                  {stats.pending} Pen
-                </span>
-                <span style={{ background: '#e5e7eb', padding: '4px 8px', borderRadius: 6 }}>
-                  {stats.dmSent} DMs
-                </span>
+              <div className="bar">
+                <div
+                  className="bar-fill"
+                  style={{
+                    transform: `scaleX(${clampScale(pct(bucket.count) / 100)})`,
+                    backgroundColor: bucket.color,
+                  }}
+                />
               </div>
-            </div>
+            </button>
           ))}
+
+          {metrics.aging.unknown > 0 && (
+            <p className="fine-print tabular-nums">
+              Unknown applied date: {metrics.aging.unknown}
+            </p>
+          )}
         </div>
-      </GlassSurface>
-    </m.div>
+      </Card>
+
+      {/* 2. Rejection Reasons Card */}
+      <Card>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'baseline',
+            justifyContent: 'space-between',
+            gap: 12,
+            marginBottom: 4,
+          }}
+        >
+          <h3>Rejection reasons</h3>
+          <button
+            type="button"
+            onClick={() => onGoRecords('Rejected')}
+            style={{
+              fontSize: 14,
+              fontWeight: 600,
+              color: 'var(--accent)',
+              minHeight: 44,
+              padding: '0 4px',
+            }}
+          >
+            View all
+          </button>
+        </div>
+
+        <div
+          style={{
+            fontSize: 34,
+            fontWeight: 600,
+            lineHeight: 1.1,
+            letterSpacing: '-0.374px',
+            color: 'var(--ink-primary)',
+            marginBottom: 16,
+          }}
+          className="tabular-nums"
+        >
+          <AnimatedNumber value={metrics.rejected} format />{' '}
+          <span
+            style={{
+              fontSize: 14,
+              fontWeight: 400,
+              letterSpacing: '-0.224px',
+              color: 'var(--ink-secondary)',
+            }}
+          >
+            rejected total
+          </span>
+        </div>
+
+        {metrics.rejectBreakdown.length === 0 ? (
+          <p className="caption">No rejected applications found.</p>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            {metrics.rejectBreakdown.slice(0, 6).map(([reason, count]) => {
+              const ratio = metrics.rejected > 0 ? count / metrics.rejected : 0;
+              return (
+                <button
+                  key={reason}
+                  type="button"
+                  onClick={() => onGoRecords('Rejected', 'All', 'All', reason)}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 6,
+                    textAlign: 'left',
+                    width: '100%',
+                    minHeight: 44,
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'flex-start',
+                      gap: 12,
+                      fontSize: 14,
+                    }}
+                  >
+                    <span
+                      style={{
+                        color: 'var(--ink-primary)',
+                        flex: 1,
+                        lineHeight: 1.35,
+                      }}
+                    >
+                      {reason}
+                    </span>
+                    <span
+                      className="tabular-nums"
+                      style={{
+                        fontWeight: 600,
+                        color: 'var(--ink-secondary)',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {count}
+                    </span>
+                  </div>
+                  <div className="bar">
+                    <div
+                      className="bar-fill"
+                      style={{
+                        transform: `scaleX(${clampScale(ratio)})`,
+                        backgroundColor: 'var(--status-bad)',
+                      }}
+                    />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </Card>
+
+      {/* 3. Team Performance Grouped Inset List */}
+      <GroupedList header="Team Performance">
+        {metrics.memberReport.length === 0 ? (
+          <ListRow title="No assigned records" subtitle="Records will appear once synced" />
+        ) : (
+          metrics.memberReport.map(([member, stats]) => (
+            <ListRow
+              key={member}
+              leading={<Avatar name={member} size={36} />}
+              title={member}
+              subtitle={`${stats.approved} approved · ${stats.pending} pending · ${stats.rejected} rejected · ${stats.dmSent} DMs`}
+              trailing={<Badge tone="accent">{stats.total}</Badge>}
+              chevron
+              onClick={() => onGoRecords('All', 'All', member)}
+            />
+          ))
+        )}
+      </GroupedList>
+    </div>
   );
 }
 

@@ -1,31 +1,19 @@
 // app/layout.tsx
 import type { Metadata, Viewport } from 'next';
-import { Inter, JetBrains_Mono, Playfair_Display } from 'next/font/google';
+import { Inter } from 'next/font/google';
 import './globals.css';
 import '../styles/desktop.css';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
-import { LiquidGlassDefs } from '@/components/LiquidGlass';
 
 const inter = Inter({
   subsets: ['latin'],
+  weight: ['300', '400', '600', '700'],
   variable: '--font-inter',
   display: 'swap',
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  variable: '--font-jetbrains',
-  display: 'swap',
-});
-
-const playfair = Playfair_Display({
-  subsets: ['latin'],
-  variable: '--font-playfair',
-  display: 'swap',
-});
-
 export const metadata: Metadata = {
-  title: 'Bandlaguda Jagir - Voter ID Team Portal',
+  title: 'Bandlaguda Jagir – Voter ID Team Portal',
   description: 'AIMIM Team Dashboard for Voter ID Application Management',
   manifest: '/manifest.json',
   robots: {
@@ -52,8 +40,31 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#0B4733',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f5f5f7' },
+    { media: '(prefers-color-scheme: dark)', color: '#000000' },
+  ],
 };
+
+const INIT_SCRIPT = `
+(function() {
+  try {
+    var root = document.documentElement;
+    var savedTheme = localStorage.getItem('aimim_theme');
+    if (savedTheme === 'dark') root.classList.add('dark');
+    else if (savedTheme === 'light') root.classList.add('light');
+
+    var nav = navigator;
+    var conn = nav.connection || nav.mozConnection || nav.webkitConnection;
+    var lowCores = typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency <= 4;
+    var lowMem = typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 4;
+    var saveData = !!(conn && conn.saveData);
+    if (lowCores || lowMem || saveData) {
+      root.classList.add('lite-mode');
+    }
+  } catch (e) {}
+})();
+`;
 
 export default function RootLayout({
   children,
@@ -61,10 +72,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable} ${playfair.variable}`}>
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: INIT_SCRIPT }} />
+      </head>
       <body className="min-h-screen antialiased">
         <ServiceWorkerRegister />
-        <LiquidGlassDefs />
         {children}
       </body>
     </html>
