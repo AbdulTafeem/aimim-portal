@@ -1,4 +1,4 @@
-import 'server-only';
+﻿import 'server-only';
 
 export interface AppsScriptResponse {
   status: 'success' | 'unauthorized' | 'rate_limited' | 'conflict' | 'error';
@@ -8,15 +8,19 @@ export interface AppsScriptResponse {
   action?: string;
 }
 
+function cleanEnv(val: string | undefined): string {
+  return String(val || '').trim().replace(/^["']|["']$/g, '').trim();
+}
+
 function getAppsScriptConfig(): { url: string; bridgeSecret: string } {
-  const url = String(process.env.APPS_SCRIPT_URL || '').trim();
-  const bridgeSecret = String(process.env.APPS_SCRIPT_SECRET || '').trim();
+  const url = cleanEnv(process.env.APPS_SCRIPT_URL);
+  const bridgeSecret = cleanEnv(process.env.APPS_SCRIPT_SECRET);
 
   if (!url || !url.startsWith('https://script.google.com/')) {
-    throw new Error('Server configuration error: APPS_SCRIPT_URL is missing or invalid.');
+    throw new Error(`Server config error: APPS_SCRIPT_URL invalid (len=${url.length})`);
   }
   if (!bridgeSecret || bridgeSecret.length < 32) {
-    throw new Error('Server configuration error: APPS_SCRIPT_SECRET is missing or too short.');
+    throw new Error(`Server config error: APPS_SCRIPT_SECRET invalid (len=${bridgeSecret.length})`);
   }
 
   return { url, bridgeSecret };
