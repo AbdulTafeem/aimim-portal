@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+﻿import { NextRequest, NextResponse } from 'next/server';
 import { callAppsScript } from '@/lib/apps-script';
 import {
   SESSION_COOKIE_NAME,
@@ -6,9 +6,8 @@ import {
   signSessionToken,
 } from '@/lib/session';
 
-// Lightweight per-instance IP brute-force guard (pairs with Apps Script CacheService lockout)
 const attempts = new Map<string, { count: number; resetAt: number }>();
-const WINDOW_MS = 10 * 60 * 1000; // 10 minutes
+const WINDOW_MS = 10 * 60 * 1000;
 const MAX_ATTEMPTS = 8;
 
 function getClientIp(req: NextRequest): string {
@@ -72,10 +71,9 @@ export async function POST(request: NextRequest) {
       : 'Team';
 
   const result = await callAppsScript({
-    action: 'login',
-    password: passkey,
+    action: 'VERIFY_PASSKEY',
     passkey,
-    clientIp: ip,
+    clientBucket: ip,
   });
 
   if (result.status === 'rate_limited') {
@@ -92,13 +90,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         status: 'unauthorized',
-        message: result.message || 'Invalid team passkey.',
+        message: result.message || 'Invalid executive passkey.',
       },
       { status: 401 }
     );
   }
 
-  // Clear local IP counter upon successful login
   attempts.delete(ip);
 
   const token = await signSessionToken(operatorName);

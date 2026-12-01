@@ -14,7 +14,7 @@ export async function GET() {
   }
 
   const result = await callAppsScript({
-    action: 'getRows',
+    action: 'GET_RECORDS',
     operatorName: session.operatorName,
   });
 
