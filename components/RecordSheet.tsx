@@ -111,7 +111,7 @@ export default function RecordSheet({
       aria-modal="true"
       aria-label={`Record details for ${item.name}`}
     >
-      {/* Plain dark backdrop (zero blur, keeps mobile blur budget <= 2) */}
+      {/* Solid dark backdrop (zero blur, keeps mobile blur budget <= 2) */}
       <m.div
         className="ios-sheet-backdrop"
         variants={backdropVariants}
@@ -121,7 +121,7 @@ export default function RecordSheet({
         onClick={onClose}
       />
 
-      {/* iOS Bottom Sheet Panel */}
+      {/* Bottom Sheet Panel (24px top radius, grabber, drag to close) */}
       <m.div
         className="ios-sheet-panel"
         variants={sheetVariants}
@@ -158,7 +158,7 @@ export default function RecordSheet({
                 display: 'flex',
                 alignItems: 'center',
                 gap: 6,
-                marginBottom: 6,
+                marginBottom: 8,
                 flexWrap: 'wrap',
               }}
             >
@@ -168,20 +168,17 @@ export default function RecordSheet({
             </div>
             <h2
               style={{
-                fontSize: 21,
-                fontWeight: 600,
-                lineHeight: 1.24,
-                letterSpacing: '-0.224px',
+                fontSize: 20,
+                fontWeight: 460,
+                lineHeight: 1.25,
+                letterSpacing: '-0.015em',
                 color: 'var(--ink-primary)',
                 margin: 0,
               }}
             >
               {item.name}
             </h2>
-            <p
-              className="caption tabular-nums"
-              style={{ marginTop: 2 }}
-            >
+            <p className="fine-print tabular-nums" style={{ marginTop: 4 }}>
               Ref: {formatRef(item.refId)}
             </p>
           </div>
@@ -199,7 +196,7 @@ export default function RecordSheet({
               <ListRow
                 title="Ward"
                 trailing={
-                  <span style={{ fontSize: 17, color: 'var(--ink-secondary)' }}>
+                  <span style={{ fontSize: 14, color: 'var(--ink-secondary)' }}>
                     {item.locality}
                   </span>
                 }
@@ -207,7 +204,7 @@ export default function RecordSheet({
               <ListRow
                 title="Form Type"
                 trailing={
-                  <span style={{ fontSize: 17, color: 'var(--ink-secondary)' }}>
+                  <span style={{ fontSize: 14, color: 'var(--ink-secondary)' }}>
                     {normalizeForm(item.type)}
                   </span>
                 }
@@ -217,7 +214,7 @@ export default function RecordSheet({
                 trailing={
                   <span
                     className="tabular-nums"
-                    style={{ fontSize: 17, color: 'var(--ink-secondary)' }}
+                    style={{ fontSize: 14, color: 'var(--ink-secondary)' }}
                   >
                     {item.appliedDate}
                   </span>
@@ -226,7 +223,7 @@ export default function RecordSheet({
               <ListRow
                 title="Assigned Member"
                 trailing={
-                  <span style={{ fontSize: 17, color: 'var(--ink-secondary)' }}>
+                  <span style={{ fontSize: 14, color: 'var(--ink-secondary)' }}>
                     {item.worker}
                   </span>
                 }
@@ -270,7 +267,7 @@ export default function RecordSheet({
                   <ListRow
                     leading={
                       <CheckCircle2
-                        size={20}
+                        size={18}
                         style={{ color: 'var(--status-ok)', flexShrink: 0 }}
                       />
                     }
@@ -291,57 +288,25 @@ export default function RecordSheet({
                   id="sheet-msg-template"
                   value={msgTemplate}
                   onChange={(e) => setMsgTemplate(e.target.value)}
-                  style={{
-                    width: '100%',
-                    height: 44,
-                    minHeight: 44,
-                    padding: '0 40px 0 14px',
-                    borderRadius: 'var(--r-md)',
-                    border: '1px solid var(--hairline)',
-                    backgroundColor: 'var(--bg-page)',
-                    color: 'var(--ink-primary)',
-                    fontSize: 17,
-                    appearance: 'none',
-                    WebkitAppearance: 'none',
-                  }}
+                  className="ios-select"
                 >
                   <option value="auto">Auto-Detect Status</option>
                   <option value="approved">Approval Announcement</option>
                   <option value="rejected">Correction Request</option>
                   <option value="pending">Review Underway Update</option>
                 </select>
-                <ChevronDown
-                  size={18}
-                  style={{
-                    position: 'absolute',
-                    right: 12,
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    color: 'var(--ink-secondary)',
-                    pointerEvents: 'none',
-                  }}
-                />
+                <ChevronDown size={18} className="ios-select-chevron" />
               </div>
 
-              <Card style={{ backgroundColor: 'var(--bg-page)' }}>
-                <div
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 600,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.04em',
-                    color: 'var(--ink-secondary)',
-                    marginBottom: 6,
-                  }}
-                >
+              <Card style={{ backgroundColor: 'var(--bg-elevated)' }}>
+                <div className="eyebrow" style={{ marginBottom: 6 }}>
                   Preview
                 </div>
                 <p
                   style={{
                     whiteSpace: 'pre-line',
                     fontSize: 14,
-                    lineHeight: 1.43,
-                    letterSpacing: '-0.224px',
+                    lineHeight: 1.5,
                     color: 'var(--ink-primary)',
                     margin: 0,
                   }}
@@ -369,7 +334,7 @@ export default function RecordSheet({
                   style={{
                     textAlign: 'center',
                     fontSize: 14,
-                    fontWeight: 600,
+                    fontWeight: 480,
                     color: 'var(--ink-primary)',
                   }}
                 >
@@ -429,7 +394,8 @@ export default function RecordSheet({
                     }`}
                     style={{
                       flex: 2,
-                      opacity: canContact ? 1 : 0.45,
+                      minHeight: 48,
+                      opacity: canContact ? 1 : 0.42,
                       pointerEvents: canContact ? 'auto' : 'none',
                     }}
                   >
@@ -445,7 +411,8 @@ export default function RecordSheet({
                     className="ios-btn ios-btn--secondary"
                     style={{
                       flex: 1,
-                      opacity: canContact ? 1 : 0.45,
+                      minHeight: 48,
+                      opacity: canContact ? 1 : 0.42,
                       pointerEvents: canContact ? 'auto' : 'none',
                     }}
                   >

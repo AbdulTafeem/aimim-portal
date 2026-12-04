@@ -1,4 +1,4 @@
-/* app/globals.css */
+/* app/globals.css — Mercury Night Shared Visuals, Overlays & Print */
 @import '../styles/tokens.css';
 @import '../styles/base.css';
 @import '../styles/components.css';
@@ -8,16 +8,12 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ==========================================================================
-   SHARED DATA VISUALS, OVERLAYS, TOASTS & PRINT
-   ========================================================================== */
-
 .avatar {
   display: grid;
   place-items: center;
   flex-shrink: 0;
   border-radius: var(--r-pill);
-  font-weight: 600;
+  font-weight: 500;
   color: #ffffff;
 }
 
@@ -33,9 +29,9 @@
   padding: 12px 0 8px;
 }
 
-/* Progress Bars & Rings */
+/* Thin Progress Bars & Rings */
 .bar {
-  height: 8px;
+  height: 6px;
   border-radius: var(--r-pill);
   background-color: var(--bg-control);
   overflow: hidden;
@@ -47,7 +43,7 @@
   border-radius: var(--r-pill);
   transform-origin: left center;
   transition: transform 0.6s var(--ease-out-expo);
-  background-color: var(--accent);
+  background-color: var(--accent-periwinkle);
 }
 
 .meter-row {
@@ -55,14 +51,14 @@
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--ink-secondary);
   margin-bottom: 8px;
 }
 
 .meter-row b {
   color: var(--ink-primary);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .ring {
@@ -83,14 +79,14 @@
 
 .ring-fill {
   fill: none;
-  stroke: var(--accent);
+  stroke: var(--accent-periwinkle);
   stroke-linecap: round;
   transition: stroke-dashoffset 0.8s var(--ease-out-expo);
 }
 
 .ring-label {
   position: absolute;
-  font-weight: 600;
+  font-weight: 450;
   color: var(--ink-primary);
 }
 
@@ -105,7 +101,7 @@
 .overlay-back {
   position: absolute;
   inset: 0;
-  background-color: rgba(0, 0, 0, 0.4);
+  background-color: rgba(10, 10, 18, 0.65);
 }
 
 .overlay-center {
@@ -125,7 +121,6 @@
   overscroll-behavior: contain;
   background-color: var(--bg-card);
   color: var(--ink-primary);
-  border: 1px solid var(--hairline);
   box-shadow: var(--shadow-float);
 }
 
@@ -161,9 +156,9 @@
   padding: 12px 20px;
   border-radius: var(--r-pill);
   font-size: 14px;
-  font-weight: 600;
-  color: #ffffff;
-  background-color: var(--ink-primary);
+  font-weight: 480;
+  color: var(--ink-primary);
+  background-color: var(--bg-elevated);
   box-shadow: var(--shadow-float);
 }
 
@@ -174,7 +169,7 @@
 
 .toast-error {
   background-color: var(--status-bad);
-  color: #ffffff;
+  color: #171721;
 }
 
 /* Print Styles */
@@ -215,7 +210,7 @@
   }
   .print-title {
     font-size: 20px;
-    font-weight: 700;
+    font-weight: 600;
     margin: 0;
   }
   .print-filters {
@@ -236,6 +231,6 @@
   }
   .print-table th {
     background: #f3f4f6 !important;
-    font-weight: 700;
+    font-weight: 600;
   }
 }

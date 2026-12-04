@@ -21,18 +21,18 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
       role="contentinfo"
       style={{
         backgroundColor: 'var(--bg-page)',
-        borderTop: '1px solid var(--hairline)',
-        padding: '32px 24px calc(32px + var(--safe-bottom))',
+        borderTop: '1px solid var(--divider)',
+        padding: '32px 32px calc(32px + var(--safe-bottom))',
         marginTop: 'auto',
       }}
     >
       <div
         style={{
-          maxWidth: 1360,
+          maxWidth: 1440,
           margin: '0 auto',
           display: 'flex',
           flexDirection: 'column',
-          gap: 20,
+          gap: 24,
         }}
       >
         <div
@@ -50,46 +50,57 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: 8,
-                marginBottom: 8,
+                gap: 10,
+                marginBottom: 10,
               }}
             >
-              <img
-                src="/images.jpg"
-                alt="AIMIM"
-                width={24}
-                height={24}
+              <div
                 style={{
-                  borderRadius: 'var(--r-sm)',
-                  border: '1px solid var(--hairline)',
-                  objectFit: 'cover',
+                  width: 28,
+                  height: 28,
+                  borderRadius: 'var(--r-pill)',
+                  padding: 2,
+                  backgroundColor: 'var(--accent-soft)',
+                  overflow: 'hidden',
+                  flexShrink: 0,
                 }}
-              />
+              >
+                <img
+                  src="/images.jpg"
+                  alt="AIMIM"
+                  width={24}
+                  height={24}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    borderRadius: 'var(--r-pill)',
+                    objectFit: 'cover',
+                    display: 'block',
+                  }}
+                />
+              </div>
               <span
                 style={{
                   fontSize: 14,
-                  fontWeight: 600,
+                  fontWeight: 480,
                   color: 'var(--ink-primary)',
                 }}
               >
                 AIMIM Bandlaguda Jagir
               </span>
             </div>
-            <p className="fine-print" style={{ lineHeight: 1.5 }}>
+            <p className="fine-print" style={{ lineHeight: 1.55 }}>
               Voter ID Team Portal · DEV 121. Under Shaik Rafeeq Sahab. Led by Mohtashim Sahab.
             </p>
           </div>
 
           {/* Navigation & Legal Links */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 32 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 40 }}>
             <nav aria-label="Footer Navigation">
-              <div
-                className="fine-print"
-                style={{ fontWeight: 600, color: 'var(--ink-primary)', marginBottom: 8 }}
-              >
+              <div className="eyebrow" style={{ marginBottom: 10 }}>
                 Directory
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {[
                   { label: 'Overview', tab: 'Overview' },
                   { label: 'Records', tab: 'Records' },
@@ -106,7 +117,14 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
                     style={{
                       textAlign: 'left',
                       color: 'var(--ink-secondary)',
-                      padding: '2px 0',
+                      padding: '4px 0',
+                      transition: 'color 150ms ease',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.color = 'var(--ink-primary)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.color = 'var(--ink-secondary)';
                     }}
                   >
                     {item.label}
@@ -116,18 +134,26 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
             </nav>
 
             <nav aria-label="Support and Legal">
-              <div
-                className="fine-print"
-                style={{ fontWeight: 600, color: 'var(--ink-primary)', marginBottom: 8 }}
-              >
+              <div className="eyebrow" style={{ marginBottom: 10 }}>
                 Support &amp; Legal
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <button
                   type="button"
                   onClick={() => onOpenInfo?.('support')}
                   className="fine-print"
-                  style={{ textAlign: 'left', color: 'var(--ink-secondary)', padding: '2px 0' }}
+                  style={{
+                    textAlign: 'left',
+                    color: 'var(--ink-secondary)',
+                    padding: '4px 0',
+                    transition: 'color 150ms ease',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.color = 'var(--ink-primary)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.color = 'var(--ink-secondary)';
+                  }}
                 >
                   Support
                 </button>
@@ -135,7 +161,18 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
                   type="button"
                   onClick={() => onOpenInfo?.('privacy')}
                   className="fine-print"
-                  style={{ textAlign: 'left', color: 'var(--ink-secondary)', padding: '2px 0' }}
+                  style={{
+                    textAlign: 'left',
+                    color: 'var(--ink-secondary)',
+                    padding: '4px 0',
+                    transition: 'color 150ms ease',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.color = 'var(--ink-primary)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.color = 'var(--ink-secondary)';
+                  }}
                 >
                   Privacy Policy
                 </button>
@@ -143,7 +180,18 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
                   type="button"
                   onClick={() => onOpenInfo?.('terms')}
                   className="fine-print"
-                  style={{ textAlign: 'left', color: 'var(--ink-secondary)', padding: '2px 0' }}
+                  style={{
+                    textAlign: 'left',
+                    color: 'var(--ink-secondary)',
+                    padding: '4px 0',
+                    transition: 'color 150ms ease',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.color = 'var(--ink-primary)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.color = 'var(--ink-secondary)';
+                  }}
                 >
                   Terms of Use
                 </button>

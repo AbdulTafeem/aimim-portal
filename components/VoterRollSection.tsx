@@ -28,28 +28,29 @@ interface VoterRollSectionProps {
 }
 
 const memoryCache: Record<string, VoterRollPayload> = {};
+const ROW_HEIGHT = 60;
 
 const VoterTableRow = React.memo(
   ({ row }: { row: VoterRow }) => (
-    <tr style={{ height: 64, cursor: 'default' }}>
-      <td style={{ height: 64 }}>
-        <Badge tone="neutral" className="tabular-nums">
+    <tr style={{ height: ROW_HEIGHT, cursor: 'default' }}>
+      <td style={{ height: ROW_HEIGHT }}>
+        <Badge tone="neutral" dot={false} className="tabular-nums">
           Part {row[0]}
         </Badge>
       </td>
-      <td className="tabular-nums" style={{ height: 64, color: 'var(--ink-secondary)' }}>
+      <td className="tabular-nums" style={{ height: ROW_HEIGHT, color: 'var(--ink-tertiary)' }}>
         {row[1] || '—'}
       </td>
       <td
         className="tabular-nums"
-        style={{ height: 64, fontWeight: 600, color: 'var(--accent)' }}
+        style={{ height: ROW_HEIGHT, fontWeight: 480, color: 'var(--accent-periwinkle)' }}
       >
         {row[2]}
       </td>
       <td
         style={{
-          height: 64,
-          fontWeight: 600,
+          height: ROW_HEIGHT,
+          fontWeight: 480,
           color: 'var(--ink-primary)',
           maxWidth: 240,
           overflow: 'hidden',
@@ -61,7 +62,8 @@ const VoterTableRow = React.memo(
       </td>
       <td
         style={{
-          height: 64,
+          height: ROW_HEIGHT,
+          color: 'var(--ink-secondary)',
           maxWidth: 220,
           overflow: 'hidden',
           textOverflow: 'ellipsis',
@@ -73,7 +75,8 @@ const VoterTableRow = React.memo(
       <td
         className="tabular-nums"
         style={{
-          height: 64,
+          height: ROW_HEIGHT,
+          color: 'var(--ink-secondary)',
           maxWidth: 140,
           overflow: 'hidden',
           textOverflow: 'ellipsis',
@@ -82,18 +85,19 @@ const VoterTableRow = React.memo(
       >
         {row[5]}
       </td>
-      <td className="tabular-nums" style={{ height: 64 }}>
+      <td className="tabular-nums" style={{ height: ROW_HEIGHT, color: 'var(--ink-secondary)' }}>
         {row[6] || '—'}
       </td>
-      <td style={{ height: 64 }}>
+      <td style={{ height: ROW_HEIGHT }}>
         <Badge
           tone={
             row[7] === 'Male'
-              ? 'approved'
+              ? 'accent'
               : row[7] === 'Female'
               ? 'pending'
               : 'neutral'
           }
+          dot={false}
         >
           {row[7]}
         </Badge>
@@ -204,7 +208,7 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
 
   const rowVirtualizer = useWindowVirtualizer({
     count: filteredRows.length,
-    estimateSize: () => 64,
+    estimateSize: () => ROW_HEIGHT,
     overscan: 14,
     scrollMargin: tableContainerRef.current?.offsetTop ?? 0,
   });
@@ -246,7 +250,11 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
           textAlign: 'center',
         }}
       >
-        <Loader2 size={28} className="animate-spin" style={{ color: 'var(--accent)' }} />
+        <Loader2
+          size={28}
+          className="animate-spin"
+          style={{ color: 'var(--accent-periwinkle)' }}
+        />
         <h3>Loading {title}</h3>
         <p className="caption">Preparing electoral roll directory</p>
       </Card>
@@ -288,7 +296,7 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
       : 0;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       {/* Header */}
       <div className="dk-page-header dk-flex-between" style={{ marginBottom: 0 }}>
         <div>
@@ -299,7 +307,7 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
           </p>
         </div>
         <Button type="button" variant="secondary" onClick={exportCSV}>
-          <Download size={18} /> Export CSV
+          <Download size={16} /> Export CSV
         </Button>
       </div>
 
@@ -312,10 +320,10 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
             setGenderFilter('All');
           }}
         >
-          <div className="caption">Total Voters</div>
+          <div className="eyebrow">Total Voters</div>
           <div
             className="tabular-nums"
-            style={{ fontSize: 34, fontWeight: 600, lineHeight: 1.1, marginTop: 8 }}
+            style={{ fontSize: 34, fontWeight: 360, lineHeight: 1.1, marginTop: 8 }}
           >
             {stats.total.toLocaleString('en-IN')}
           </div>
@@ -325,10 +333,10 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
           tappable
           onClick={() => setGenderFilter(genderFilter === 'Male' ? 'All' : 'Male')}
         >
-          <div className="caption">Male Voters</div>
+          <div className="eyebrow">Male Voters</div>
           <div
             className="tabular-nums"
-            style={{ fontSize: 34, fontWeight: 600, lineHeight: 1.1, marginTop: 8 }}
+            style={{ fontSize: 34, fontWeight: 360, lineHeight: 1.1, marginTop: 8 }}
           >
             {stats.male.toLocaleString('en-IN')}
           </div>
@@ -338,23 +346,23 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
           tappable
           onClick={() => setGenderFilter(genderFilter === 'Female' ? 'All' : 'Female')}
         >
-          <div className="caption">Female Voters</div>
+          <div className="eyebrow">Female Voters</div>
           <div
             className="tabular-nums"
-            style={{ fontSize: 34, fontWeight: 600, lineHeight: 1.1, marginTop: 8 }}
+            style={{ fontSize: 34, fontWeight: 360, lineHeight: 1.1, marginTop: 8 }}
           >
             {stats.female.toLocaleString('en-IN')}
           </div>
         </Card>
 
         <Card>
-          <div className="caption">Booths / Parts</div>
+          <div className="eyebrow">Booths / Parts</div>
           <div
             className="tabular-nums"
-            style={{ fontSize: 34, fontWeight: 600, lineHeight: 1.1, marginTop: 8 }}
+            style={{ fontSize: 34, fontWeight: 360, lineHeight: 1.1, marginTop: 8 }}
           >
             {stats.parts}{' '}
-            <span style={{ fontSize: 14, fontWeight: 400, color: 'var(--ink-secondary)' }}>
+            <span style={{ fontSize: 13, fontWeight: 400, color: 'var(--ink-tertiary)' }}>
               (97–122)
             </span>
           </div>
@@ -365,7 +373,7 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
       <Card
         style={{
           position: 'sticky',
-          top: 52,
+          top: 56,
           zIndex: 30,
           display: 'flex',
           alignItems: 'center',
@@ -401,13 +409,12 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
                 width: '100%',
                 height: 44,
                 minHeight: 44,
-                padding: '0 38px 0 14px',
+                padding: '0 38px 0 16px',
                 borderRadius: 'var(--r-pill)',
-                border: '1px solid var(--hairline)',
-                backgroundColor: 'var(--bg-page)',
+                backgroundColor: 'var(--bg-elevated)',
                 color: 'var(--ink-primary)',
-                fontSize: 14,
-                fontWeight: 600,
+                fontSize: 13,
+                fontWeight: 460,
                 appearance: 'none',
                 WebkitAppearance: 'none',
                 cursor: 'pointer',
@@ -427,7 +434,7 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
                 right: 14,
                 top: '50%',
                 transform: 'translateY(-50%)',
-                color: 'var(--ink-secondary)',
+                color: 'var(--ink-tertiary)',
                 pointerEvents: 'none',
               }}
             />
@@ -449,7 +456,7 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
         </div>
       </Card>
 
-      {/* Virtualized Voters Table (Fixed 64px Row Height) */}
+      {/* Virtualized Voters Table (Fixed 60px Row Height) */}
       <div className="dk-table-container" ref={tableContainerRef}>
         <table className="dk-table">
           <thead>

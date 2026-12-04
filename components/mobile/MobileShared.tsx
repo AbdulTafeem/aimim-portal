@@ -5,13 +5,13 @@ import React from 'react';
 import { isApproved, isRejected } from '../../lib/utils';
 import { Badge } from '../UIComponents';
 
-const AVATAR_COLORS = [
-  '#0f7a56',
-  '#0066cc',
-  '#5e5ce6',
-  '#b25000',
-  '#a12a87',
-  '#2c6e49',
+const AVATAR_TOKENS = [
+  'var(--avatar-1)',
+  'var(--avatar-2)',
+  'var(--avatar-3)',
+  'var(--avatar-4)',
+  'var(--avatar-5)',
+  'var(--avatar-6)',
 ];
 
 export function getInitialAndColor(name: string) {
@@ -21,7 +21,7 @@ export function getInitialAndColor(name: string) {
   for (let i = 0; i < clean.length; i++) {
     hash = clean.charCodeAt(i) + ((hash << 5) - hash);
   }
-  const color = AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+  const color = AVATAR_TOKENS[Math.abs(hash) % AVATAR_TOKENS.length];
   return { initial, color };
 }
 
@@ -43,7 +43,7 @@ export const Avatar = React.memo(
           alignItems: 'center',
           justifyContent: 'center',
           fontSize: Math.round(size * 0.44),
-          fontWeight: 600,
+          fontWeight: 500,
           lineHeight: 1,
           flexShrink: 0,
           userSelect: 'none',

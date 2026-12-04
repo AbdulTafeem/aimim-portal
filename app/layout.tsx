@@ -7,7 +7,7 @@ import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
 
 const inter = Inter({
   subsets: ['latin'],
-  weight: ['300', '400', '600', '700'],
+  weight: ['300', '400', '500'],
   variable: '--font-inter',
   display: 'swap',
 });
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: 'AIMIM Portal',
-    statusBarStyle: 'default',
+    statusBarStyle: 'black-translucent',
   },
 };
 
@@ -41,8 +41,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f5f5f7' },
-    { media: '(prefers-color-scheme: dark)', color: '#000000' },
+    { media: '(prefers-color-scheme: dark)', color: '#171721' },
+    { media: '(prefers-color-scheme: light)', color: '#171721' },
   ],
 };
 
@@ -51,8 +51,12 @@ const INIT_SCRIPT = `
   try {
     var root = document.documentElement;
     var savedTheme = localStorage.getItem('aimim_theme');
-    if (savedTheme === 'dark') root.classList.add('dark');
-    else if (savedTheme === 'light') root.classList.add('light');
+    if (savedTheme === 'light') {
+      root.classList.add('light');
+    } else {
+      root.classList.remove('light');
+      root.classList.add('dark');
+    }
 
     var nav = navigator;
     var conn = nav.connection || nav.mozConnection || nav.webkitConnection;
@@ -72,7 +76,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={inter.variable} suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} dark`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: INIT_SCRIPT }} />
       </head>

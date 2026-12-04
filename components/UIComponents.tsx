@@ -9,7 +9,7 @@ import { useModalLock, useHistoryModal } from '../lib/hooks';
 import { backdropVariants, sheetVariants } from '../lib/motion';
 
 /* ============================================================================
-   1. Button
+   1. Button (Mercury Pill Button)
    ============================================================================ */
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'utility' | 'ghost';
@@ -64,21 +64,24 @@ export const IconButton = React.memo(
 IconButton.displayName = 'IconButton';
 
 /* ============================================================================
-   3. Badge (Status & Info Pill)
+   3. Badge (Status Pill with Dot)
    ============================================================================ */
 export type BadgeTone = 'approved' | 'pending' | 'rejected' | 'neutral' | 'accent';
 
 export const Badge = React.memo(
   ({
     tone = 'neutral',
+    dot = true,
     className = '',
     children,
   }: {
     tone?: BadgeTone;
+    dot?: boolean;
     className?: string;
     children: React.ReactNode;
   }) => (
     <span className={`ios-badge ios-badge--${tone} ${className}`.trim()}>
+      {dot && <span className="ios-badge__dot" aria-hidden="true" />}
       {children}
     </span>
   )
@@ -86,7 +89,7 @@ export const Badge = React.memo(
 Badge.displayName = 'Badge';
 
 /* ============================================================================
-   4. Card
+   4. Card (Surface-Fill Card, 12px Radius)
    ============================================================================ */
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   tappable?: boolean;
@@ -105,7 +108,7 @@ export const Card = React.memo(
 Card.displayName = 'Card';
 
 /* ============================================================================
-   5. GroupedList & ListRow (iOS Inset Grouped Pattern)
+   5. GroupedList & ListRow
    ============================================================================ */
 export const GroupedList = React.memo(
   ({
@@ -186,7 +189,7 @@ export const ListRow = React.memo(
 ListRow.displayName = 'ListRow';
 
 /* ============================================================================
-   6. SearchField (Pill, 44px Height, 17px Font Size)
+   6. SearchField (Pill, 44px Height, 16px Font Size)
    ============================================================================ */
 export interface SearchFieldProps {
   value: string;
@@ -236,7 +239,7 @@ export const SearchField = React.memo(
 SearchField.displayName = 'SearchField';
 
 /* ============================================================================
-   7. SegmentedControl (iOS Pill Segmented Control)
+   7. SegmentedControl (Pill Segmented Control)
    ============================================================================ */
 export interface SegmentedOption {
   label: string;
@@ -279,7 +282,7 @@ export const SegmentedControl = React.memo(
 SegmentedControl.displayName = 'SegmentedControl';
 
 /* ============================================================================
-   8. BottomSheet (iOS Drag-to-Close Sheet with History & Scroll Lock)
+   8. BottomSheet (24px Top Radius, Grabber, Drag to Close)
    ============================================================================ */
 export interface BottomSheetProps {
   open: boolean;
@@ -380,7 +383,7 @@ export function BottomSheet({
 }
 
 /* ============================================================================
-   9. Skeleton (Flat Gray Block + Opacity Pulse)
+   9. Skeleton
    ============================================================================ */
 export const Skeleton = React.memo(
   ({

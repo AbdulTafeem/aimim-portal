@@ -1,6 +1,7 @@
-/* styles/login.css */
+/* styles/login.css — Mercury Night Login Entrance & Split Layout */
 
-.ios-login-shell {
+.mn-login-shell {
+  position: relative;
   min-height: 100vh;
   min-height: 100dvh;
   width: 100%;
@@ -10,9 +11,25 @@
   flex-direction: column;
   justify-content: space-between;
   padding: calc(24px + var(--safe-top)) 16px calc(24px + var(--safe-bottom));
+  overflow-x: hidden;
 }
 
-.ios-login-main {
+/* Single Soft Indigo Radial Glow Behind Hero */
+.mn-login-glow {
+  position: absolute;
+  top: -12%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(820px, 120vw);
+  height: 520px;
+  background: var(--hero-glow);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.mn-login-container {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 440px;
   margin: auto;
@@ -21,112 +38,195 @@
   gap: 24px;
 }
 
-/* Header & Logo */
-.ios-login-hero {
+/* Left / Top Brand Panel */
+.mn-login-brand {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 12px;
+  gap: 16px;
 }
 
-.ios-login-logo {
-  width: 68px;
-  height: 68px;
-  border-radius: var(--r-lg);
-  overflow: hidden;
-  border: 1px solid var(--hairline);
-  background-color: var(--bg-card);
+.mn-login-emblem {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--r-pill);
+  padding: 5px;
+  background-color: var(--accent-soft);
+  display: grid;
+  place-items: center;
   flex-shrink: 0;
 }
 
-.ios-login-logo img {
+.mn-login-emblem img {
   width: 100%;
   height: 100%;
+  border-radius: var(--r-pill);
   object-fit: cover;
   display: block;
 }
 
-.ios-login-title {
-  font-size: 34px;
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.374px;
+.mn-login-eyebrow {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-periwinkle);
+}
+
+.mn-login-title {
+  font-size: 32px;
+  font-weight: 420;
+  line-height: 1.14;
+  letter-spacing: -0.025em;
   color: var(--ink-primary);
   margin: 0;
 }
 
-@media (min-width: 768px) {
-  .ios-login-title {
-    font-size: 40px;
-    line-height: 1.1;
-    letter-spacing: 0;
-  }
+.mn-login-sub {
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+  max-width: 380px;
 }
 
-.ios-login-sub {
-  font-size: 17px;
+/* Feature Pills / Highlights */
+.mn-login-highlights {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  width: 100%;
+  padding: 2px 0;
+}
+
+.mn-login-highlights::-webkit-scrollbar {
+  display: none;
+}
+
+.mn-login-highlight {
+  flex: 0 0 248px;
+  scroll-snap-align: start;
+  background-color: var(--bg-card);
+  border-radius: var(--r-md);
+  padding: 14px 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  text-align: left;
+}
+
+.mn-login-highlight__icon {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-pill);
+  background-color: var(--accent-soft);
+  color: var(--accent-periwinkle);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.mn-login-highlight__title {
+  font-size: 14px;
+  font-weight: 480;
+  line-height: 1.3;
+  color: var(--ink-primary);
+  margin: 0 0 2px;
+}
+
+.mn-login-highlight__desc {
+  font-size: 13px;
   font-weight: 400;
-  line-height: 1.47;
-  letter-spacing: -0.374px;
+  line-height: 1.4;
   color: var(--ink-secondary);
   margin: 0;
 }
 
-/* Form Card */
-.ios-login-form {
+/* Right / Center Glass Passkey Card */
+.mn-login-card {
+  width: 100%;
+  background-color: var(--bg-card);
+  border-radius: var(--r-lg);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.mn-login-card__head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mn-login-card__title {
+  font-size: 20px;
+  font-weight: 450;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--ink-primary);
+}
+
+.mn-login-card__sub {
+  font-size: 14px;
+  color: var(--ink-secondary);
+}
+
+.mn-login-form {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.ios-passkey-field {
+.mn-passkey-field {
   position: relative;
   display: flex;
   align-items: center;
-  height: 52px;
-  min-height: 52px;
+  height: 48px;
+  min-height: 48px;
   width: 100%;
   border-radius: var(--r-pill);
-  background-color: var(--bg-card);
-  border: 1px solid var(--hairline);
+  background-color: var(--bg-elevated);
   padding: 0 6px 0 18px;
   gap: 10px;
-  transition: border-color 120ms ease;
+  transition: box-shadow 150ms ease, background-color 150ms ease;
 }
 
-.ios-passkey-field:focus-within {
-  border-color: var(--accent);
+.mn-passkey-field:focus-within {
+  box-shadow: 0 0 0 2px var(--accent-focus);
 }
 
-.ios-passkey-field--error {
-  border-color: var(--status-bad);
+.mn-passkey-field--error {
+  box-shadow: 0 0 0 2px var(--status-bad);
 }
 
-.ios-passkey-icon {
-  color: var(--ink-secondary);
+.mn-passkey-icon {
+  color: var(--ink-tertiary);
   flex-shrink: 0;
   pointer-events: none;
 }
 
-.ios-passkey-input {
+.mn-passkey-input {
   flex: 1;
   min-width: 0;
   height: 100%;
   border: 0;
   background: transparent;
   outline: none;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 400;
-  letter-spacing: -0.374px;
   color: var(--ink-primary);
 }
 
-.ios-passkey-input::placeholder {
-  color: var(--ink-secondary);
+.mn-passkey-input::placeholder {
+  color: var(--ink-tertiary);
 }
 
-.ios-passkey-eye {
+.mn-passkey-eye {
   width: 44px;
   height: 44px;
   min-width: 44px;
@@ -136,121 +236,94 @@
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
-  transition: transform 120ms var(--ease-apple), background-color 120ms ease;
+  transition: background-color 150ms ease, color 150ms ease, transform 150ms var(--ease-out-expo);
 }
 
-.ios-passkey-eye:active {
+.mn-passkey-eye:hover {
+  background-color: var(--bg-icon-btn);
+  color: var(--ink-primary);
+}
+
+.mn-passkey-eye:active {
   transform: scale(0.96);
-  background-color: var(--bg-control);
 }
 
-/* Reserved inline error slot (zero layout shake) */
-.ios-login-error-slot {
+/* Reserved inline error slot */
+.mn-login-error-slot {
   min-height: 22px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 0 8px;
+  justify-content: flex-start;
+  padding: 0 4px;
 }
 
-.ios-login-error {
+.mn-login-error {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 400;
-  line-height: 1.43;
-  letter-spacing: -0.224px;
+  line-height: 1.4;
   color: var(--status-bad);
-  text-align: center;
 }
 
-/* CSS-Only Horizontal Scroll-Snap Feature Cards */
-.ios-login-cards {
-  display: flex;
-  gap: 12px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  padding: 4px 2px;
-  margin: 0 -2px;
-}
-
-.ios-login-cards::-webkit-scrollbar {
-  display: none;
-}
-
-.ios-login-card {
-  flex: 0 0 264px;
-  scroll-snap-align: start;
-  background-color: var(--bg-card);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-lg);
-  padding: 16px;
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-
+/* Desktop Split Layout (>= 768px) */
 @media (min-width: 768px) {
-  .ios-login-main {
-    max-width: 760px;
+  .mn-login-shell {
+    padding: 32px 32px 24px;
   }
 
-  .ios-login-form {
-    max-width: 400px;
-    width: 100%;
-    margin: 0 auto;
+  .mn-login-glow {
+    left: 26%;
+    top: 12%;
+    width: 680px;
+    height: 680px;
   }
 
-  .ios-login-cards {
+  .mn-login-container {
+    max-width: 1040px;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    align-items: center;
+    gap: 56px;
+  }
+
+  .mn-login-brand {
+    align-items: flex-start;
+    text-align: left;
+    gap: 20px;
+  }
+
+  .mn-login-title {
+    font-size: 40px;
+  }
+
+  .mn-login-highlights {
+    flex-direction: column;
     overflow-x: visible;
+    gap: 10px;
+    margin-top: 4px;
   }
 
-  .ios-login-card {
+  .mn-login-highlight {
     flex: initial;
+    width: 100%;
+  }
+
+  .mn-login-card {
+    padding: 32px;
   }
 }
 
-.ios-login-card__icon {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--r-md);
-  background-color: var(--accent-soft);
-  color: var(--accent);
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-
-.ios-login-card__title {
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.24;
-  letter-spacing: -0.374px;
-  color: var(--ink-primary);
-  margin: 0 0 2px;
-}
-
-.ios-login-card__desc {
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.43;
-  letter-spacing: -0.224px;
-  color: var(--ink-secondary);
-  margin: 0;
-}
-
-/* Footer Links */
-.ios-login-footer {
+/* Footer */
+.mn-login-footer {
+  position: relative;
+  z-index: 1;
   width: 100%;
-  max-width: 440px;
+  max-width: 1040px;
   margin: 24px auto 0;
   padding-top: 16px;
-  border-top: 1px solid var(--hairline);
+  border-top: 1px solid var(--divider);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -258,33 +331,41 @@
   text-align: center;
 }
 
-.ios-login-links {
+@media (min-width: 768px) {
+  .mn-login-footer {
+    flex-direction: row;
+    justify-content: space-between;
+    text-align: left;
+  }
+}
+
+.mn-login-links {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 4px;
   flex-wrap: wrap;
 }
 
-.ios-login-link-btn {
+.mn-login-link-btn {
   min-height: 44px;
-  padding: 0 12px;
-  font-size: 14px;
-  font-weight: 400;
-  letter-spacing: -0.224px;
-  color: var(--accent);
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--ink-secondary);
   border-radius: var(--r-pill);
-  transition: transform 120ms var(--ease-apple);
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
-.ios-login-link-btn:active {
-  transform: scale(0.96);
+.mn-login-link-btn:hover {
+  background-color: var(--bg-icon-btn);
+  color: var(--ink-primary);
 }
 
-.ios-login-copy {
+.mn-login-copy {
   font-size: 12px;
   line-height: 1.4;
-  color: var(--ink-secondary);
+  color: var(--ink-tertiary);
 }
 
 /* Info Sheet Content */
@@ -295,18 +376,16 @@
 }
 
 .ios-info-section h4 {
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.24;
-  letter-spacing: -0.374px;
+  font-size: 15px;
+  font-weight: 480;
+  line-height: 1.35;
   color: var(--ink-primary);
   margin: 0 0 4px;
 }
 
 .ios-info-section p {
   font-size: 14px;
-  line-height: 1.43;
-  letter-spacing: -0.224px;
+  line-height: 1.45;
   color: var(--ink-secondary);
   margin: 0;
 }

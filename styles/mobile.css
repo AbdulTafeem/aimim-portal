@@ -1,4 +1,4 @@
-/* styles/mobile.css */
+/* styles/mobile.css — Mercury Night Mobile Layout, Floating Dock & Virtual Cards */
 
 @media (max-width: 767px) {
   .only-desktop,
@@ -6,7 +6,7 @@
     display: none !important;
   }
 
-  /* 1. TOP NAVIGATION BAR (44px + Safe Area Top, Frosted Blur #1) */
+  /* 1. TOP COLLAPSIBLE GREETING HEADER (Frosted Blur Layer #1) */
   .ios-m-header {
     position: fixed;
     top: 0;
@@ -21,11 +21,11 @@
   }
 
   .ios-m-header.is-scrolled {
-    border-bottom-color: var(--hairline);
+    border-bottom-color: var(--divider);
   }
 
   .ios-m-header__bar {
-    height: 44px;
+    height: 48px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -35,22 +35,24 @@
   .ios-m-header__left {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     z-index: 2;
   }
 
   .ios-m-header__logo {
-    width: 28px;
-    height: 28px;
-    border-radius: var(--r-sm);
+    width: 32px;
+    height: 32px;
+    border-radius: var(--r-pill);
+    padding: 2px;
+    background-color: var(--accent-soft);
     overflow: hidden;
-    border: 1px solid var(--hairline);
     flex-shrink: 0;
   }
 
   .ios-m-header__logo img {
     width: 100%;
     height: 100%;
+    border-radius: var(--r-pill);
     object-fit: cover;
     display: block;
   }
@@ -59,10 +61,9 @@
     position: absolute;
     left: 50%;
     transform: translateX(-50%);
-    font-size: 17px;
-    font-weight: 600;
-    line-height: 1.24;
-    letter-spacing: -0.374px;
+    font-size: 16px;
+    font-weight: 480;
+    line-height: 1.25;
     color: var(--ink-primary);
     white-space: nowrap;
     pointer-events: none;
@@ -74,47 +75,46 @@
   .ios-m-header__actions {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     z-index: 2;
     margin-right: -6px;
   }
 
-  /* 2. SCROLLABLE MAIN CONTENT & LARGE TITLE */
+  /* 2. SCROLLABLE MAIN CONTENT & COLLAPSING HERO TITLE */
   .ios-m-main {
     flex: 1;
     width: 100%;
-    padding-top: calc(44px + var(--safe-top));
-    padding-bottom: calc(49px + var(--safe-bottom) + 16px);
+    padding-top: calc(48px + var(--safe-top));
+    padding-bottom: calc(84px + var(--safe-bottom));
     padding-left: var(--safe-left);
     padding-right: var(--safe-right);
   }
 
   .ios-m-large-title-wrap {
-    padding: 8px 16px 12px;
+    padding: 8px 16px 14px;
   }
 
   .ios-m-large-title-eyebrow {
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--ink-secondary);
-    margin-bottom: 2px;
+    color: var(--accent-periwinkle);
+    margin-bottom: 4px;
   }
 
   .ios-m-large-title {
-    font-size: 34px;
-    font-weight: 600;
+    font-size: 30px;
+    font-weight: 430;
     line-height: 1.15;
-    letter-spacing: -0.374px;
+    letter-spacing: -0.025em;
     color: var(--ink-primary);
     margin: 0;
   }
 
   .ios-m-large-sub {
     font-size: 14px;
-    line-height: 1.43;
-    letter-spacing: -0.224px;
+    line-height: 1.45;
     color: var(--ink-secondary);
     margin-top: 2px;
   }
@@ -129,7 +129,7 @@
   /* 3. PULL TO REFRESH PILL */
   .ios-m-ptr {
     position: fixed;
-    top: calc(52px + var(--safe-top));
+    top: calc(56px + var(--safe-top));
     left: 50%;
     z-index: 95;
     pointer-events: none;
@@ -138,34 +138,59 @@
     gap: 8px;
     padding: 8px 16px;
     border-radius: var(--r-pill);
-    background-color: var(--bg-card);
-    border: 1px solid var(--hairline);
+    background-color: var(--bg-elevated);
     box-shadow: var(--shadow-float);
-    font-size: 14px;
-    font-weight: 600;
+    font-size: 13px;
+    font-weight: 480;
     color: var(--ink-primary);
   }
 
-  /* 4. iOS BOTTOM TAB BAR (49px + Safe Area Bottom, Frosted Blur #2) */
-  .ios-tabbar {
+  /* 4. FLOATING BOTTOM DOCK WITH 5 TABS (Frosted Blur Layer #2) */
+  .mn-dock-wrap {
     position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
     z-index: 120;
-    height: calc(49px + var(--safe-bottom));
-    padding-bottom: var(--safe-bottom);
-    padding-left: calc(4px + var(--safe-left));
-    padding-right: calc(4px + var(--safe-right));
-    border-top: 1px solid var(--hairline);
+    padding: 0 calc(12px + var(--safe-left)) calc(10px + var(--safe-bottom)) calc(12px + var(--safe-right));
+    pointer-events: none;
     display: flex;
-    align-items: stretch;
+    justify-content: center;
   }
 
-  .ios-tabbar__item {
+  .mn-dock {
+    pointer-events: auto;
+    width: 100%;
+    max-width: 420px;
+    height: 60px;
+    padding: 5px;
+    border-radius: var(--r-pill);
+    background: var(--bg-dock-fallback);
+    box-shadow: var(--shadow-float);
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+  }
+
+  @supports ((backdrop-filter: blur(20px)) or (-webkit-backdrop-filter: blur(20px))) {
+    .mn-dock {
+      background: var(--bg-dock);
+      -webkit-backdrop-filter: saturate(160%) blur(20px);
+      backdrop-filter: saturate(160%) blur(20px);
+    }
+  }
+
+  html.lite-mode .mn-dock {
+    background: var(--bg-dock-fallback) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  .mn-dock__item {
     flex: 1;
     min-width: 44px;
-    min-height: 49px;
+    min-height: 48px;
+    border-radius: var(--r-pill);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -173,97 +198,195 @@
     gap: 2px;
     color: var(--tab-inactive);
     position: relative;
-    transition: transform 120ms var(--ease-apple), color 120ms ease;
+    transition: color 150ms ease, transform 150ms var(--ease-out-expo);
   }
 
-  .ios-tabbar__item:active {
+  .mn-dock__item:active {
     transform: scale(0.96);
   }
 
-  .ios-tabbar__item[aria-current="page"] {
-    color: var(--accent);
+  .mn-dock__item[aria-current="page"] {
+    color: var(--ink-primary);
   }
 
-  .ios-tabbar__icon-wrap {
+  .mn-dock__pill {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--r-pill);
+    background-color: var(--accent-soft);
+    z-index: 0;
+  }
+
+  .mn-dock__icon-wrap {
     position: relative;
-    width: 26px;
-    height: 24px;
+    z-index: 1;
+    width: 24px;
+    height: 22px;
     display: grid;
     place-items: center;
   }
 
-  .ios-tabbar__badge {
+  .mn-dock__item[aria-current="page"] .mn-dock__icon-wrap {
+    color: var(--accent-periwinkle);
+  }
+
+  .mn-dock__badge {
     position: absolute;
     top: -3px;
-    right: -10px;
-    min-width: 17px;
-    height: 17px;
-    padding: 0 5px;
+    right: -11px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
     border-radius: var(--r-pill);
-    background-color: var(--status-bad);
-    color: #ffffff;
+    background-color: var(--accent);
+    color: var(--ink-on-accent);
     font-size: 10px;
-    font-weight: 700;
-    line-height: 17px;
+    font-weight: 500;
+    line-height: 16px;
     text-align: center;
     font-variant-numeric: tabular-nums;
   }
 
-  .ios-tabbar__label {
+  .mn-dock__label {
+    position: relative;
+    z-index: 1;
     font-size: 10px;
-    font-weight: 600;
+    font-weight: 480;
     line-height: 1.1;
-    letter-spacing: 0;
   }
 
-  /* 5. MOBILE OVERVIEW KPI GRID & FILTER INPUTS */
-  .ios-m-kpi-grid {
+  /* 5. MOBILE OVERVIEW HERO, 3-COL KPI STRIP, ROLL SHORTCUTS & SNAP WARDS */
+  .mn-m-hero {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--bg-card);
+    border-radius: var(--r-lg);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .mn-m-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--hero-glow);
+    pointer-events: none;
+  }
+
+  .mn-m-hero__inner {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .mn-m-kpi-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .mn-m-kpi {
+    background-color: var(--bg-card);
+    border-radius: var(--r-md);
+    padding: 14px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-align: left;
+    min-height: 44px;
+    transition: background-color 150ms ease, transform 150ms var(--ease-out-expo);
+  }
+
+  .mn-m-kpi:active {
+    background-color: var(--bg-elevated);
+    transform: scale(0.97);
+  }
+
+  .mn-m-kpi__top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 450;
+    color: var(--ink-secondary);
+  }
+
+  .mn-m-kpi__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: var(--r-pill);
+    flex-shrink: 0;
+  }
+
+  .mn-m-kpi__val {
+    font-size: 26px;
+    font-weight: 380;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: var(--ink-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mn-m-rolls-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    gap: 10px;
   }
 
-  .ios-m-kpi {
+  .mn-m-roll-card {
     background-color: var(--bg-card);
-    border: 1px solid var(--hairline);
-    border-radius: var(--r-lg);
-    padding: 16px;
+    border-radius: var(--r-md);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: left;
+    min-height: 88px;
+    transition: background-color 150ms ease, transform 150ms var(--ease-out-expo);
+  }
+
+  .mn-m-roll-card:active {
+    background-color: var(--bg-elevated);
+    transform: scale(0.97);
+  }
+
+  /* Horizontal Scroll-Snap Wards Row */
+  .mn-m-wards-snap {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding: 2px 0;
+  }
+
+  .mn-m-wards-snap::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mn-m-ward-card {
+    flex: 0 0 164px;
+    scroll-snap-align: start;
+    background-color: var(--bg-card);
+    border-radius: var(--r-md);
+    padding: 14px;
     display: flex;
     flex-direction: column;
     gap: 8px;
     text-align: left;
     min-height: 44px;
-    transition: transform 120ms var(--ease-apple);
+    transition: background-color 150ms ease, transform 150ms var(--ease-out-expo);
   }
 
-  .ios-m-kpi:active {
-    transform: scale(0.96);
-  }
-
-  .ios-m-kpi__top {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 14px;
-    line-height: 1.43;
-    letter-spacing: -0.224px;
-    color: var(--ink-secondary);
-  }
-
-  .ios-m-kpi__dot {
-    width: 8px;
-    height: 8px;
-    border-radius: var(--r-pill);
-    flex-shrink: 0;
-  }
-
-  .ios-m-kpi__val {
-    font-size: 32px;
-    font-weight: 600;
-    line-height: 1.1;
-    letter-spacing: -0.374px;
-    color: var(--ink-primary);
-    font-variant-numeric: tabular-nums;
+  .mn-m-ward-card:active {
+    background-color: var(--bg-elevated);
+    transform: scale(0.97);
   }
 
   .ios-field-group {
@@ -273,9 +396,8 @@
   }
 
   .ios-field-label {
-    font-size: 14px;
-    font-weight: 600;
-    letter-spacing: -0.224px;
+    font-size: 13px;
+    font-weight: 480;
     color: var(--ink-secondary);
   }
 
@@ -287,34 +409,34 @@
     width: 100%;
     height: 44px;
     min-height: 44px;
-    padding: 0 40px 0 14px;
-    border-radius: var(--r-md);
-    border: 1px solid var(--hairline);
-    background-color: var(--bg-page);
+    padding: 0 40px 0 16px;
+    border-radius: var(--r-pill);
+    border: 0;
+    background-color: var(--bg-elevated);
     color: var(--ink-primary);
-    font-size: 17px;
+    font-size: 16px;
     appearance: none;
     -webkit-appearance: none;
   }
 
   .ios-select:focus {
     outline: none;
-    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-focus);
   }
 
   .ios-select-chevron {
     position: absolute;
-    right: 12px;
+    right: 14px;
     top: 50%;
     transform: translateY(-50%);
-    color: var(--ink-secondary);
+    color: var(--ink-tertiary);
     pointer-events: none;
   }
 
-  /* 6. MOBILE RECORDS STICKY TOOLBAR, GROUPED ROWS & iOS LEFT SWIPE */
+  /* 6. MOBILE RECORDS STICKY TOOLBAR, GROUPED ROWS & LEFT SWIPE */
   .ios-m-records-sticky {
     position: sticky;
-    top: calc(44px + var(--safe-top));
+    top: calc(48px + var(--safe-top));
     z-index: 40;
     background-color: var(--bg-page);
     padding: 8px 0;
@@ -331,7 +453,7 @@
     width: 8px;
     height: 8px;
     border-radius: var(--r-pill);
-    background-color: var(--status-bad);
+    background-color: var(--accent);
   }
 
   .ios-grouped-item + .ios-grouped-item {
@@ -340,13 +462,13 @@
 
   .m-row-item {
     content-visibility: auto;
-    contain-intrinsic-size: auto 68px;
+    contain-intrinsic-size: auto 72px;
   }
 
   .ios-swipe-row {
     position: relative;
     overflow: hidden;
-    background-color: var(--bg-control);
+    background-color: var(--bg-elevated);
   }
 
   .ios-swipe-row__actions {
@@ -367,7 +489,7 @@
     justify-content: center;
     gap: 4px;
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 500;
     color: #ffffff;
     padding: 0 4px;
   }
@@ -377,9 +499,9 @@
     pointer-events: none;
   }
 
-  .ios-swipe-action--wa { background-color: #0f7a56; }
-  .ios-swipe-action--mark { background-color: #0066cc; }
-  .ios-swipe-action--undo { background-color: #c93400; }
+  .ios-swipe-action--wa { background-color: var(--swipe-wa); }
+  .ios-swipe-action--mark { background-color: var(--swipe-mark); }
+  .ios-swipe-action--undo { background-color: var(--swipe-undo); }
 
   .ios-swipe-row__content {
     position: relative;
@@ -394,7 +516,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    min-height: 64px;
+    min-height: 68px;
     padding: 12px 16px;
   }
 
@@ -404,10 +526,9 @@
   }
 
   .ios-rec-row__name {
-    font-size: 17px;
-    font-weight: 600;
-    line-height: 1.29;
-    letter-spacing: -0.374px;
+    font-size: 15px;
+    font-weight: 480;
+    line-height: 1.35;
     color: var(--ink-primary);
     white-space: nowrap;
     overflow: hidden;
@@ -415,9 +536,8 @@
   }
 
   .ios-rec-row__sub {
-    font-size: 14px;
-    line-height: 1.43;
-    letter-spacing: -0.224px;
+    font-size: 13px;
+    line-height: 1.4;
     color: var(--ink-secondary);
     margin-top: 2px;
     white-space: nowrap;
@@ -434,8 +554,8 @@
   }
 
   .ios-rec-row__sent {
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 11px;
+    font-weight: 480;
     color: var(--status-ok);
   }
 
@@ -468,10 +588,9 @@
   }
 
   .ios-dm-row__name {
-    font-size: 17px;
-    font-weight: 600;
-    line-height: 1.29;
-    letter-spacing: -0.374px;
+    font-size: 15px;
+    font-weight: 480;
+    line-height: 1.35;
     color: var(--ink-primary);
     white-space: nowrap;
     overflow: hidden;
@@ -479,9 +598,8 @@
   }
 
   .ios-dm-row__sub {
-    font-size: 14px;
-    line-height: 1.43;
-    letter-spacing: -0.224px;
+    font-size: 13px;
+    line-height: 1.4;
     color: var(--ink-secondary);
     margin-top: 2px;
     white-space: nowrap;

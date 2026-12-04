@@ -1,7 +1,7 @@
-/* styles/components.css */
+/* styles/components.css — Mercury Night Primitives */
 
 /* ==========================================================================
-   BUTTONS
+   PILL BUTTONS (40px Radius)
    ========================================================================== */
 .ios-btn {
   display: inline-flex;
@@ -9,62 +9,66 @@
   justify-content: center;
   gap: 8px;
   min-height: 44px;
-  padding: 11px 22px;
+  padding: 10px 22px;
   border-radius: var(--r-pill);
-  font-size: 17px;
-  font-weight: 400;
-  line-height: 1.24;
-  letter-spacing: -0.374px;
+  font-size: 15px;
+  font-weight: 480;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   user-select: none;
-  transition: transform 120ms var(--ease-apple), background-color 120ms ease, opacity 120ms ease;
+  border: 0;
+  transition: transform 150ms var(--ease-out-expo), background-color 150ms ease, opacity 150ms ease;
 }
 
 .ios-btn:active:not(:disabled) {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
 .ios-btn:disabled,
 .ios-btn[aria-disabled="true"] {
-  opacity: 0.45;
+  opacity: 0.42;
   pointer-events: none;
 }
 
 .ios-btn--primary {
   background-color: var(--accent);
   color: var(--ink-on-accent);
-  border: 1px solid transparent;
 }
 
-.ios-btn--primary:active:not(:disabled) {
+.ios-btn--primary:hover:not(:disabled) {
   background-color: var(--accent-pressed);
 }
 
 .ios-btn--secondary {
-  background-color: transparent;
-  color: var(--accent);
-  border: 1px solid var(--accent);
+  background-color: var(--bg-secondary-pill);
+  color: var(--ink-primary);
 }
 
-.ios-btn--secondary:active:not(:disabled) {
-  background-color: var(--accent-soft);
+.ios-btn--secondary:hover:not(:disabled) {
+  background-color: var(--bg-secondary-pill-hover);
 }
 
 .ios-btn--utility {
-  min-height: 36px;
-  padding: 8px 15px;
-  border-radius: var(--r-sm);
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: var(--r-pill);
   background-color: var(--bg-utility-btn);
   color: var(--ink-utility-btn);
   font-size: 14px;
-  font-weight: 400;
-  letter-spacing: -0.224px;
+  font-weight: 460;
 }
 
 .ios-btn--ghost {
   background-color: transparent;
-  color: var(--accent);
-  padding: 8px 12px;
+  color: var(--ink-secondary);
+  padding: 8px 14px;
+  font-size: 14px;
+}
+
+.ios-btn--ghost:hover:not(:disabled) {
+  background-color: var(--bg-icon-btn);
+  color: var(--ink-primary);
 }
 
 .ios-btn--block {
@@ -81,12 +85,17 @@
   min-height: 44px;
   border-radius: var(--r-pill);
   background-color: var(--bg-icon-btn);
-  color: var(--ink-primary);
+  color: var(--ink-secondary);
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
   position: relative;
-  transition: transform 120ms var(--ease-apple), opacity 120ms ease;
+  transition: transform 150ms var(--ease-out-expo), background-color 150ms ease, color 150ms ease;
+}
+
+.ios-icon-btn:hover:not(:disabled) {
+  background-color: var(--bg-secondary-pill);
+  color: var(--ink-primary);
 }
 
 .ios-icon-btn:active:not(:disabled) {
@@ -99,19 +108,26 @@
 }
 
 /* ==========================================================================
-   STATUS & INFO BADGES (Pill Shape, 12% Tinted BG)
+   STATUS PILLS WITH DOT
    ========================================================================== */
 .ios-badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 10px;
+  gap: 6px;
+  padding: 4px 10px;
   border-radius: var(--r-pill);
   font-size: 12px;
-  font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: 0;
+  font-weight: 480;
+  line-height: 1.25;
   white-space: nowrap;
+}
+
+.ios-badge__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background-color: currentColor;
+  flex-shrink: 0;
 }
 
 .ios-badge--approved {
@@ -130,22 +146,21 @@
 }
 
 .ios-badge--neutral {
-  background-color: var(--bg-control);
+  background-color: var(--bg-elevated);
   color: var(--ink-secondary);
 }
 
 .ios-badge--accent {
   background-color: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-periwinkle);
 }
 
 /* ==========================================================================
-   APPLE CARDS & iOS GROUPED INSET LISTS
+   SURFACE-FILL CARDS & GROUPED LISTS (Separated by Fill, Not Borders/Shadows)
    ========================================================================== */
 .ios-card {
   background-color: var(--bg-card);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-lg);
+  border-radius: var(--r-md);
   padding: 16px;
 }
 
@@ -157,11 +172,15 @@
 
 .ios-card--tappable {
   cursor: pointer;
-  transition: transform 120ms var(--ease-apple);
+  transition: transform 150ms var(--ease-out-expo), background-color 150ms ease;
+}
+
+.ios-card--tappable:hover {
+  background-color: var(--bg-elevated);
 }
 
 .ios-card--tappable:active {
-  transform: scale(0.98);
+  transform: scale(0.985);
 }
 
 .ios-group-wrap {
@@ -171,18 +190,17 @@
 }
 
 .ios-group-header {
-  padding: 0 16px;
-  font-size: 12px;
-  font-weight: 600;
+  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 500;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--ink-secondary);
+  letter-spacing: 0.08em;
+  color: var(--ink-tertiary);
 }
 
 .ios-grouped-list {
   background-color: var(--bg-grouped-row);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-lg);
+  border-radius: var(--r-md);
   overflow: hidden;
 }
 
@@ -197,7 +215,7 @@
   color: var(--ink-primary);
   text-align: left;
   width: 100%;
-  transition: transform 120ms var(--ease-apple), background-color 120ms ease;
+  transition: background-color 150ms ease;
 }
 
 .ios-list-row + .ios-list-row::before {
@@ -205,7 +223,7 @@
   position: absolute;
   top: 0;
   left: 16px;
-  right: 0;
+  right: 16px;
   height: 1px;
   background-color: var(--divider);
 }
@@ -214,8 +232,9 @@
   cursor: pointer;
 }
 
+.ios-list-row--tappable:hover,
 .ios-list-row--tappable:active {
-  background-color: var(--bg-control);
+  background-color: var(--bg-elevated);
 }
 
 .ios-list-row__main {
@@ -227,10 +246,9 @@
 }
 
 .ios-list-row__title {
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.29;
-  letter-spacing: -0.374px;
+  font-size: 15px;
+  font-weight: 460;
+  line-height: 1.35;
   color: var(--ink-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -238,10 +256,9 @@
 }
 
 .ios-list-row__sub {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 400;
-  line-height: 1.43;
-  letter-spacing: -0.224px;
+  line-height: 1.4;
   color: var(--ink-secondary);
   white-space: nowrap;
   overflow: hidden;
@@ -256,7 +273,7 @@
 }
 
 /* ==========================================================================
-   SEARCH FIELD (Pill, 44px Height, 17px Font Size)
+   PILL SEARCH FIELD (44px Height, 16px Input Font Size)
    ========================================================================== */
 .ios-search {
   position: relative;
@@ -266,18 +283,18 @@
   min-height: 44px;
   width: 100%;
   border-radius: var(--r-pill);
-  background-color: var(--bg-card);
-  border: 1px solid var(--hairline);
+  background-color: var(--bg-elevated);
   padding: 0 12px 0 16px;
   gap: 8px;
+  transition: box-shadow 150ms ease;
 }
 
 .ios-search:focus-within {
-  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-focus);
 }
 
 .ios-search__icon {
-  color: var(--ink-secondary);
+  color: var(--ink-tertiary);
   flex-shrink: 0;
   pointer-events: none;
 }
@@ -289,14 +306,13 @@
   border: 0;
   background: transparent;
   outline: none;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 400;
-  letter-spacing: -0.374px;
   color: var(--ink-primary);
 }
 
 .ios-search__input::placeholder {
-  color: var(--ink-secondary);
+  color: var(--ink-tertiary);
 }
 
 .ios-search__clear {
@@ -311,15 +327,15 @@
 }
 
 /* ==========================================================================
-   iOS SEGMENTED CONTROL
+   PILL SEGMENTED CONTROL
    ========================================================================== */
 .ios-seg {
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 3px;
+  gap: 4px;
+  padding: 4px;
   border-radius: var(--r-pill);
-  background-color: var(--bg-control);
+  background-color: var(--bg-elevated);
   overflow-x: auto;
   scrollbar-width: none;
   max-width: 100%;
@@ -334,25 +350,29 @@
   min-height: 36px;
   padding: 6px 14px;
   border-radius: var(--r-pill);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: -0.224px;
+  font-size: 13px;
+  font-weight: 460;
   color: var(--ink-secondary);
   white-space: nowrap;
-  transition: background-color 120ms ease, color 120ms ease, transform 120ms ease;
+  transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
 }
 
-.ios-seg__btn:active {
-  transform: scale(0.96);
-}
-
-.ios-seg__btn[aria-pressed="true"] {
-  background-color: var(--bg-card);
+.ios-seg__btn:hover {
   color: var(--ink-primary);
 }
 
+.ios-seg__btn:active {
+  transform: scale(0.97);
+}
+
+.ios-seg__btn[aria-pressed="true"] {
+  background-color: var(--bg-control);
+  color: var(--ink-primary);
+  font-weight: 500;
+}
+
 /* ==========================================================================
-   iOS BOTTOM SHEET
+   BOTTOM SHEET (24px Top Radius, Grabber, Drag to Close)
    ========================================================================== */
 .ios-sheet-root {
   position: fixed;
@@ -367,7 +387,7 @@
 .ios-sheet-backdrop {
   position: absolute;
   inset: 0;
-  background-color: rgba(0, 0, 0, 0.4);
+  background-color: rgba(10, 10, 18, 0.65);
 }
 
 .ios-sheet-panel {
@@ -377,7 +397,6 @@
   max-width: 560px;
   max-height: 92dvh;
   background-color: var(--bg-card);
-  border-top: 1px solid var(--hairline);
   border-radius: var(--r-sheet) var(--r-sheet) 0 0;
   box-shadow: var(--shadow-float);
   display: flex;
@@ -386,17 +405,17 @@
 }
 
 .ios-sheet-grabber-area {
-  padding: 10px 16px 8px;
+  padding: 12px 16px 8px;
   flex-shrink: 0;
   touch-action: none;
 }
 
 .ios-sheet-grabber {
   width: 36px;
-  height: 5px;
+  height: 4px;
   border-radius: var(--r-pill);
   background-color: var(--ink-tertiary);
-  opacity: 0.4;
+  opacity: 0.45;
   margin: 0 auto;
 }
 
@@ -427,15 +446,15 @@
 }
 
 /* ==========================================================================
-   SKELETON LOADER (Flat Gray Block + Simple Opacity Pulse)
+   SKELETON LOADER
    ========================================================================== */
 .ios-skeleton {
-  background-color: var(--bg-control);
-  border-radius: var(--r-lg);
-  animation: ios-skel-fade 1.4s ease-in-out infinite;
+  background-color: var(--bg-card);
+  border-radius: var(--r-md);
+  animation: mercury-skel-fade 1.5s ease-in-out infinite;
 }
 
-@keyframes ios-skel-fade {
-  0%, 100% { opacity: 0.9; }
+@keyframes mercury-skel-fade {
+  0%, 100% { opacity: 0.85; }
   50% { opacity: 0.4; }
 }

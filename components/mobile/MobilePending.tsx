@@ -16,7 +16,7 @@ import {
   cleanPhoneNumber,
 } from '../../lib/utils';
 import { Button, Card } from '../UIComponents';
-import { StatusPill } from './MobileShared';
+import { Avatar, StatusPill } from './MobileShared';
 
 interface MobilePendingProps {
   pendingDms: RecordItem[];
@@ -69,9 +69,12 @@ const PendingDmRow = React.memo(
           onClick={() => onSelect(item)}
           aria-label={`Open details for ${item.name}`}
         >
-          <div className="ios-dm-row__info">
-            <div className="ios-dm-row__name">{item.name}</div>
-            <div className="ios-dm-row__sub">{subParts.join(' · ')}</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1 }}>
+            <Avatar name={item.name} size={38} />
+            <div className="ios-dm-row__info">
+              <div className="ios-dm-row__name">{item.name}</div>
+              <div className="ios-dm-row__sub">{subParts.join(' · ')}</div>
+            </div>
           </div>
           <div className="ios-dm-row__right">
             <StatusPill status={item.status} />

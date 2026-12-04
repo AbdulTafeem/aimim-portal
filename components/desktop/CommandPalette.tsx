@@ -74,7 +74,7 @@ export default function CommandPalette({
             borderBottom: '1px solid var(--divider)',
           }}
         >
-          <Search size={18} style={{ color: 'var(--ink-secondary)', flexShrink: 0 }} />
+          <Search size={18} style={{ color: 'var(--ink-tertiary)', flexShrink: 0 }} />
           <input
             autoFocus
             type="text"
@@ -86,12 +86,14 @@ export default function CommandPalette({
               border: 'none',
               background: 'transparent',
               outline: 'none',
-              fontSize: 17,
+              fontSize: 16,
               fontWeight: 400,
               color: 'var(--ink-primary)',
             }}
           />
-          <Badge tone="neutral">ESC</Badge>
+          <Badge tone="neutral" dot={false}>
+            ESC
+          </Badge>
         </div>
 
         <div
@@ -105,16 +107,7 @@ export default function CommandPalette({
           }}
         >
           {matchingTabs.length > 0 && (
-            <div
-              style={{
-                fontSize: 12,
-                fontWeight: 600,
-                textTransform: 'uppercase',
-                letterSpacing: '0.04em',
-                color: 'var(--ink-secondary)',
-                padding: '4px 8px',
-              }}
-            >
+            <div className="eyebrow" style={{ padding: '4px 8px' }}>
               Navigation
             </div>
           )}
@@ -132,15 +125,15 @@ export default function CommandPalette({
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 padding: '10px 12px',
-                borderRadius: 'var(--r-md)',
+                borderRadius: 'var(--r-pill)',
                 fontSize: 14,
-                fontWeight: 600,
+                fontWeight: 460,
                 color: 'var(--ink-primary)',
                 textAlign: 'left',
                 minHeight: 40,
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = 'var(--bg-control)';
+                e.currentTarget.style.backgroundColor = 'var(--bg-elevated)';
               }}
               onMouseLeave={(e) => {
                 e.currentTarget.style.backgroundColor = 'transparent';
@@ -153,16 +146,7 @@ export default function CommandPalette({
 
           {matchingRecords.length > 0 && (
             <>
-              <div
-                style={{
-                  fontSize: 12,
-                  fontWeight: 600,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.04em',
-                  color: 'var(--ink-secondary)',
-                  padding: '8px 8px 4px',
-                }}
-              >
+              <div className="eyebrow" style={{ padding: '8px 8px 4px' }}>
                 Applicants
               </div>
               {matchingRecords.map((record) => (
@@ -180,26 +164,26 @@ export default function CommandPalette({
                     justifyContent: 'space-between',
                     gap: 12,
                     padding: '10px 12px',
-                    borderRadius: 'var(--r-md)',
+                    borderRadius: 'var(--r-pill)',
                     fontSize: 14,
                     color: 'var(--ink-primary)',
                     textAlign: 'left',
                     minHeight: 40,
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = 'var(--bg-control)';
+                    e.currentTarget.style.backgroundColor = 'var(--bg-elevated)';
                   }}
                   onMouseLeave={(e) => {
                     e.currentTarget.style.backgroundColor = 'transparent';
                   }}
                 >
-                  <span style={{ fontWeight: 600 }}>
+                  <span style={{ fontWeight: 460 }}>
                     {record.name}{' '}
                     <span style={{ fontWeight: 400, color: 'var(--ink-secondary)' }}>
                       · {record.locality}
                     </span>
                   </span>
-                  <span className="tabular-nums" style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
+                  <span className="tabular-nums" style={{ fontSize: 12, color: 'var(--ink-tertiary)' }}>
                     {formatRef(record.refId)}
                   </span>
                 </button>

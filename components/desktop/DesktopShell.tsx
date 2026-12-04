@@ -13,6 +13,16 @@ import {
   MessageCircle,
   Loader2,
   Search,
+  LayoutDashboard,
+  FileText,
+  Bell,
+  BarChart3,
+  BookOpen,
+  FileCheck2,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import {
   RecordItem,
@@ -45,7 +55,19 @@ export const DESKTOP_TABS = [
   'DRAFT LIST 2026',
 ];
 
-type ThemePref = 'system' | 'light' | 'dark';
+const WORKSPACE_NAV = [
+  { id: 'Overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'Records', label: 'Records', icon: FileText },
+  { id: 'Pending DMs', label: 'Pending DMs', icon: Bell },
+  { id: 'Analytics', label: 'Analytics', icon: BarChart3 },
+];
+
+const ROLLS_NAV = [
+  { id: 'KISMATPUR VOTES', label: 'Kismatpur', icon: BookOpen },
+  { id: 'DRAFT LIST 2026', label: 'Draft List 2026', icon: FileCheck2 },
+];
+
+type ThemePref = 'dark' | 'light';
 
 interface DesktopShellProps {
   activeTab: string;
@@ -186,31 +208,38 @@ export default function DesktopShell({
   voterRollDraft2026Node,
   footerNode,
 }: DesktopShellProps) {
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const userBtnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const [menuCoords, setMenuCoords] = useState<{ top: number; right: number } | null>(null);
+  const [menuCoords, setMenuCoords] = useState<{ bottom: number; left: number } | null>(null);
   const [themePref, setThemePref] = useState<ThemePref>(() => {
     if (typeof window !== 'undefined') {
       try {
         const saved = localStorage.getItem('aimim_theme');
-        if (saved === 'light' || saved === 'dark') return saved;
+        if (saved === 'light') return 'light';
       } catch {}
     }
-    return 'system';
+    return 'dark';
   });
 
   const applyTheme = (next: ThemePref) => {
     setThemePref(next);
     try {
       const root = document.documentElement;
-      root.classList.remove('light', 'dark');
-      if (next === 'system') {
-        localStorage.removeItem('aimim_theme');
+      if (next === 'light') {
+        root.classList.remove('dark');
+        root.classList.add('light');
+        localStorage.setItem('aimim_theme', 'light');
       } else {
-        root.classList.add(next);
-        localStorage.setItem('aimim_theme', next);
+        root.classList.remove('light');
+        root.classList.add('dark');
+        localStorage.setItem('aimim_theme', 'dark');
       }
     } catch {}
+  };
+
+  const toggleTheme = () => {
+    applyTheme(themePref === 'dark' ? 'light' : 'dark');
   };
 
   useEffect(() => {
@@ -223,7 +252,10 @@ export default function DesktopShell({
     const updateCoords = () => {
       if (userBtnRef.current) {
         const rect = userBtnRef.current.getBoundingClientRect();
-        setMenuCoords({ top: rect.bottom + 8, right: window.innerWidth - rect.right });
+        setMenuCoords({
+          bottom: window.innerHeight - rect.top + 8,
+          left: Math.max(12, rect.left),
+        });
       }
     };
     updateCoords();
@@ -249,12 +281,15 @@ export default function DesktopShell({
       return (
         <div className="dk-grid">
           <div className="dk-col-12">
-            <Skeleton height={120} />
+            <Skeleton height={180} />
           </div>
-          <div className="dk-col-8">
+          <div className="dk-col-12">
+            <Skeleton height={108} />
+          </div>
+          <div className="dk-col-6">
             <Skeleton height={280} />
           </div>
-          <div className="dk-col-4">
+          <div className="dk-col-6">
             <Skeleton height={280} />
           </div>
         </div>
@@ -309,6 +344,8 @@ export default function DesktopShell({
           selectedRows={selectedRows}
           setSelectedRows={setSelectedRows}
           isWritingDmId={isWritingDmId}
+          onWhatsApp={triggerWhatsAppFlow}
+          onMarkSent={executeDmSentWrite}
           onExportCSV={exportCSV}
           onCopyNumbers={handleCopyNumbers}
           onExportSelectedCSV={exportSelectedCSV}
@@ -354,75 +391,116 @@ export default function DesktopShell({
     );
   };
 
+  const topbarLabel =
+    activeTab === 'KISMATPUR VOTES'
+      ? 'Kismatpur Electoral Roll'
+      : activeTab === 'DRAFT LIST 2026'
+      ? 'Draft List 2026'
+      : activeTab;
+
   return (
     <div className="dk-root">
-      {/* Apple Top Navigation Bar (52px, Frosted, Hairline Border) */}
-      <header className="dk-header ios-frosted">
-        <div className="dk-header-left">
-          <div className="dk-brand">
-            <img src="/images.jpg" alt="AIMIM" width={30} height={30} />
-            <div className="dk-brand-text">
-              <h2>Bandlaguda Jagir</h2>
-              <span>AIMIM · DEV 121</span>
+      {/* 248px Collapsible Left Sidebar */}
+      <aside
+        className={`dk-sidebar ${sidebarCollapsed ? 'is-collapsed' : ''}`}
+        aria-label="Primary Sidebar Navigation"
+      >
+        <div className="dk-sidebar-top">
+          <div className="dk-brand-row">
+            <div className="dk-brand">
+              <img src="/images.jpg" alt="AIMIM" width={34} height={34} />
+              {!sidebarCollapsed && (
+                <div className="dk-brand-text">
+                  <h2>AIMIM Portal</h2>
+                  <span>Bandlaguda Jagir</span>
+                </div>
+              )}
             </div>
+            <button
+              type="button"
+              className="dk-collapse-btn"
+              onClick={() => setSidebarCollapsed((prev) => !prev)}
+              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              {sidebarCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+            </button>
           </div>
-        </div>
 
-        <div className="dk-header-center">
-          <nav className="dk-nav-horiz" role="navigation" aria-label="Primary Desktop Navigation">
-            {DESKTOP_TABS.map((tab) => {
-              const isActive = activeTab === tab;
+          {/* Workspace Nav Group */}
+          <nav className="dk-nav-group" aria-label="Workspace">
+            <div className="dk-nav-group-label">{sidebarCollapsed ? 'Work' : 'Workspace'}</div>
+            {WORKSPACE_NAV.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
               return (
                 <button
-                  key={tab}
+                  key={item.id}
                   type="button"
-                  className={`dk-nav-btn ${isActive ? 'is-active' : ''}`}
-                  onClick={() => onTabChange(tab)}
+                  className={`dk-nav-item ${isActive ? 'is-active' : ''}`}
+                  onClick={() => onTabChange(item.id)}
                   aria-current={isActive ? 'page' : undefined}
+                  title={sidebarCollapsed ? item.label : undefined}
                 >
-                  <span>{tab}</span>
-                  {tab === 'Pending DMs' && pendingDms.length > 0 && (
+                  <span className="dk-nav-item-left">
+                    <Icon size={18} className="dk-nav-icon" />
+                    {!sidebarCollapsed && <span>{item.label}</span>}
+                  </span>
+                  {!sidebarCollapsed && item.id === 'Pending DMs' && pendingDms.length > 0 && (
                     <span className="dk-nav-badge">{pendingDms.length}</span>
                   )}
                 </button>
               );
             })}
           </nav>
+
+          {/* Voter Rolls Nav Group */}
+          <nav className="dk-nav-group" aria-label="Voter Rolls">
+            <div className="dk-nav-group-label">{sidebarCollapsed ? 'Rolls' : 'Voter Rolls'}</div>
+            {ROLLS_NAV.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`dk-nav-item ${isActive ? 'is-active' : ''}`}
+                  onClick={() => onTabChange(item.id)}
+                  aria-current={isActive ? 'page' : undefined}
+                  title={sidebarCollapsed ? item.label : undefined}
+                >
+                  <span className="dk-nav-item-left">
+                    <Icon size={18} className="dk-nav-icon" />
+                    {!sidebarCollapsed && <span>{item.label}</span>}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
         </div>
 
-        <div className="dk-header-right">
+        {/* Bottom Sync Status & User Menu */}
+        <div className="dk-sidebar-bottom">
           <div
-            className="dk-sync-status"
+            className="dk-sync-pill"
             title={syncError || `Synced ${lastSuccessfulSyncTime || ''}`}
           >
-            <div
+            <span
               className="dk-sync-dot"
               style={{
                 backgroundColor: syncError ? 'var(--status-bad)' : 'var(--status-ok)',
               }}
             />
-            <span>{syncError ? 'Sync failed' : 'Live'}</span>
+            {!sidebarCollapsed && (
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {syncError
+                  ? 'Sync failed'
+                  : lastSuccessfulSyncTime
+                  ? `Synced · ${lastSuccessfulSyncTime}`
+                  : 'Live sync active'}
+              </span>
+            )}
           </div>
-
-          <button
-            type="button"
-            className="dk-icon-btn"
-            onClick={openSpotlight}
-            title="Search (Ctrl+K)"
-            aria-label="Open Spotlight Search"
-          >
-            <Search size={16} />
-          </button>
-
-          <button
-            type="button"
-            className="dk-icon-btn"
-            onClick={() => fetchData()}
-            title="Refresh Data"
-            aria-label="Refresh Data"
-          >
-            <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
-          </button>
 
           <button
             type="button"
@@ -432,10 +510,25 @@ export default function DesktopShell({
               e.stopPropagation();
               setShowUserMenu(!showUserMenu);
             }}
+            title={sidebarCollapsed ? activeIdentity || 'Member' : undefined}
           >
-            <Avatar name={activeIdentity} size={28} />
-            <span>{activeIdentity || 'Member'}</span>
-            <ChevronDown size={14} style={{ color: 'var(--ink-secondary)' }} />
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+              <Avatar name={activeIdentity} size={30} />
+              {!sidebarCollapsed && (
+                <span
+                  style={{
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                  }}
+                >
+                  {activeIdentity || 'Member'}
+                </span>
+              )}
+            </span>
+            {!sidebarCollapsed && (
+              <ChevronDown size={14} style={{ color: 'var(--ink-tertiary)', flexShrink: 0 }} />
+            )}
           </button>
 
           {showUserMenu &&
@@ -447,20 +540,13 @@ export default function DesktopShell({
                 className="dk-popover"
                 style={{
                   position: 'fixed',
-                  top: menuCoords.top,
-                  right: menuCoords.right,
+                  bottom: menuCoords.bottom,
+                  left: menuCoords.left,
                   zIndex: 9999,
                 }}
               >
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <span
-                    style={{
-                      fontSize: 12,
-                      fontWeight: 600,
-                      color: 'var(--ink-secondary)',
-                      padding: '0 4px',
-                    }}
-                  >
+                  <span className="eyebrow" style={{ padding: '0 4px' }}>
                     Appearance
                   </span>
                   <SegmentedControl
@@ -468,9 +554,8 @@ export default function DesktopShell({
                     onChange={(v) => applyTheme(v as ThemePref)}
                     ariaLabel="Appearance theme"
                     options={[
-                      { label: 'System', value: 'system' },
-                      { label: 'Light', value: 'light' },
                       { label: 'Dark', value: 'dark' },
+                      { label: 'Light', value: 'light' },
                     ]}
                   />
                 </div>
@@ -503,13 +588,57 @@ export default function DesktopShell({
               document.body
             )}
         </div>
-      </header>
+      </aside>
 
-      <main className="dk-content" role="main">
-        {renderDesktopTab()}
-      </main>
+      {/* Main Workspace Area */}
+      <div className="dk-main-wrap">
+        <header className="dk-topbar">
+          <div className="dk-topbar-left">
+            <span className="dk-topbar-title">{topbarLabel}</span>
+          </div>
 
-      {footerNode}
+          <div className="dk-topbar-right">
+            <button
+              type="button"
+              className="dk-search-trigger"
+              onClick={openSpotlight}
+              aria-label="Open Spotlight Search"
+            >
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <Search size={14} />
+                <span>Quick search...</span>
+              </span>
+              <span className="dk-kbd">Ctrl K</span>
+            </button>
+
+            <button
+              type="button"
+              className="dk-icon-btn"
+              onClick={() => fetchData()}
+              title="Refresh Data"
+              aria-label="Refresh Data"
+            >
+              <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+            </button>
+
+            <button
+              type="button"
+              className="dk-icon-btn"
+              onClick={toggleTheme}
+              title={themePref === 'dark' ? 'Switch to Light theme' : 'Switch to Dark theme'}
+              aria-label="Toggle theme"
+            >
+              {themePref === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+          </div>
+        </header>
+
+        <main className="dk-content" role="main">
+          {renderDesktopTab()}
+        </main>
+
+        {footerNode}
+      </div>
 
       {/* Desktop Record Details Drawer */}
       <AnimatePresence>
@@ -602,9 +731,8 @@ export default function DesktopShell({
                           width: '100%',
                           height: 44,
                           padding: '0 40px 0 14px',
-                          borderRadius: 'var(--r-md)',
-                          border: '1px solid var(--hairline)',
-                          backgroundColor: 'var(--bg-page)',
+                          borderRadius: 'var(--r-pill)',
+                          backgroundColor: 'var(--bg-elevated)',
                           color: 'var(--ink-primary)',
                           fontSize: 14,
                           appearance: 'none',
@@ -620,16 +748,16 @@ export default function DesktopShell({
                         size={16}
                         style={{
                           position: 'absolute',
-                          right: 12,
+                          right: 14,
                           top: '50%',
                           transform: 'translateY(-50%)',
-                          color: 'var(--ink-secondary)',
+                          color: 'var(--ink-tertiary)',
                           pointerEvents: 'none',
                         }}
                       />
                     </div>
 
-                    <Card style={{ backgroundColor: 'var(--bg-page)', padding: 16 }}>
+                    <Card style={{ backgroundColor: 'var(--bg-elevated)', padding: 16 }}>
                       <p style={{ whiteSpace: 'pre-line', fontSize: 14 }}>
                         {getWhatsAppMessageText(selectedRecord, msgTemplate)}
                       </p>

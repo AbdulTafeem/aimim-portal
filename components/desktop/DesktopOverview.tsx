@@ -2,10 +2,9 @@
 'use client';
 
 import React from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { RecordItem, formatRef } from '../../lib/utils';
 import { AnimatedNumber } from '../AnimatedNumber';
-import { DkRing } from '../Rings';
 import { todayLabel, greetingFor } from '../mobile/MobileShared';
 import { DkStatusPill } from './DesktopShared';
 import { Button } from '../UIComponents';
@@ -31,6 +30,12 @@ interface DesktopOverviewProps {
   onSelectRecent: (record: RecordItem) => void;
 }
 
+function displayCleanRef(refId: string): string {
+  const clean = (refId || '').trim();
+  if (!clean || clean === '—' || /^-+$/.test(clean)) return 'No ref yet';
+  return formatRef(clean);
+}
+
 function DesktopOverviewComponent({
   firstName,
   metrics,
@@ -43,28 +48,32 @@ function DesktopOverviewComponent({
 
   const kpis = [
     {
-      label: 'Total Applications',
-      status: 'All',
-      value: metrics.total,
-      dotColor: 'var(--ink-primary)',
+      label: 'Approved',
+      status: 'Approved',
+      value: metrics.approved,
+      dotColor: 'var(--status-ok)',
+      action: () => onGoRecords('Approved'),
     },
     {
       label: 'Pending Review',
       status: 'Pending',
       value: metrics.pending,
       dotColor: 'var(--status-warn)',
-    },
-    {
-      label: 'Approved',
-      status: 'Approved',
-      value: metrics.approved,
-      dotColor: 'var(--status-ok)',
+      action: () => onGoRecords('Pending'),
     },
     {
       label: 'Rejected',
       status: 'Rejected',
       value: metrics.rejected,
       dotColor: 'var(--status-bad)',
+      action: () => onGoRecords('Rejected'),
+    },
+    {
+      label: 'Pending DMs',
+      status: 'Pending DMs',
+      value: metrics.pendingDmsCount,
+      dotColor: 'var(--accent-periwinkle)',
+      action: () => onNavigateTab('Pending DMs'),
     },
   ];
 
@@ -78,7 +87,160 @@ function DesktopOverviewComponent({
       </div>
 
       <div className="dk-grid">
-        {/* 4 KPI Cards */}
+        {/* Hero Card (12 Columns, Radial Indigo Glow) */}
+        <div className="dk-col-12 dk-hero-card">
+          <div className="dk-hero-inner">
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'flex-start',
+                gap: 24,
+                flexWrap: 'wrap',
+              }}
+            >
+              <div>
+                <div className="eyebrow" style={{ marginBottom: 8 }}>
+                  Total Applications
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onGoRecords('All')}
+                  className="hero-number"
+                  style={{ textAlign: 'left', display: 'block' }}
+                >
+                  <AnimatedNumber value={metrics.total} format />
+                </button>
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div style={{ textAlign: 'right', marginRight: 8 }}>
+                  <div className="eyebrow">Approval Rate</div>
+                  <div
+                    className="tabular-nums"
+                    style={{
+                      fontSize: 28,
+                      fontWeight: 380,
+                      color: 'var(--accent-periwinkle)',
+                      lineHeight: 1.15,
+                    }}
+                  >
+                    {metrics.approvalRate}%
+                  </div>
+                </div>
+                <Button
+                  type="button"
+                  variant="primary"
+                  onClick={() => onNavigateTab('Pending DMs')}
+                >
+                  Review DM queue <ArrowUpRight size={16} />
+                </Button>
+              </div>
+            </div>
+
+            {/* Segmented Approval Progress Bar */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div
+                style={{
+                  display: 'flex',
+                  height: 8,
+                  borderRadius: 'var(--r-pill)',
+                  overflow: 'hidden',
+                  gap: 3,
+                  backgroundColor: 'var(--bg-control)',
+                }}
+              >
+                <div
+                  style={{
+                    width: `${pct(metrics.approved)}%`,
+                    backgroundColor: 'var(--status-ok)',
+                    height: '100%',
+                    borderRadius: 'var(--r-pill)',
+                  }}
+                />
+                <div
+                  style={{
+                    width: `${pct(metrics.pending)}%`,
+                    backgroundColor: 'var(--status-warn)',
+                    height: '100%',
+                    borderRadius: 'var(--r-pill)',
+                  }}
+                />
+                <div
+                  style={{
+                    width: `${pct(metrics.rejected)}%`,
+                    backgroundColor: 'var(--status-bad)',
+                    height: '100%',
+                    borderRadius: 'var(--r-pill)',
+                  }}
+                />
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 24,
+                  flexWrap: 'wrap',
+                  fontSize: 13,
+                  color: 'var(--ink-secondary)',
+                }}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  <span
+                    style={{
+                      width: 7,
+                      height: 7,
+                      borderRadius: 'var(--r-pill)',
+                      backgroundColor: 'var(--status-ok)',
+                    }}
+                  />
+                  Approved{' '}
+                  <b className="tabular-nums" style={{ fontWeight: 500, color: 'var(--ink-primary)' }}>
+                    {metrics.approved}
+                  </b>
+                </span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  <span
+                    style={{
+                      width: 7,
+                      height: 7,
+                      borderRadius: 'var(--r-pill)',
+                      backgroundColor: 'var(--status-warn)',
+                    }}
+                  />
+                  Pending{' '}
+                  <b className="tabular-nums" style={{ fontWeight: 500, color: 'var(--ink-primary)' }}>
+                    {metrics.pending}
+                  </b>
+                </span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  <span
+                    style={{
+                      width: 7,
+                      height: 7,
+                      borderRadius: 'var(--r-pill)',
+                      backgroundColor: 'var(--status-bad)',
+                    }}
+                  />
+                  Rejected{' '}
+                  <b className="tabular-nums" style={{ fontWeight: 500, color: 'var(--ink-primary)' }}>
+                    {metrics.rejected}
+                  </b>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* 4 Clickable KPI Tiles */}
         <div className="dk-col-12 dk-kpi-row">
           {kpis.map((k) => (
             <button
@@ -86,13 +248,13 @@ function DesktopOverviewComponent({
               type="button"
               className="dk-kpi-card"
               style={{ textAlign: 'left' }}
-              onClick={() => onGoRecords(k.status)}
+              onClick={k.action}
             >
               <div className="dk-kpi-top">
                 <span
                   style={{
-                    width: 8,
-                    height: 8,
+                    width: 7,
+                    height: 7,
                     borderRadius: 'var(--r-pill)',
                     backgroundColor: k.dotColor,
                     flexShrink: 0,
@@ -108,143 +270,11 @@ function DesktopOverviewComponent({
           ))}
         </div>
 
-        {/* Approval Progress Card */}
-        <div className="dk-col-8 dk-card">
-          <div className="dk-card-header">
-            <h2>Approval progress</h2>
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 32,
-              flex: 1,
-            }}
-          >
-            <div style={{ flexShrink: 0 }}>
-              <DkRing value={metrics.approvalRate} size={140} stroke={12} />
-            </div>
-
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {[
-                { label: 'Approved', val: metrics.approved, color: 'var(--status-ok)' },
-                { label: 'Pending', val: metrics.pending, color: 'var(--status-warn)' },
-                { label: 'Rejected', val: metrics.rejected, color: 'var(--status-bad)' },
-              ].map((row) => (
-                <div
-                  key={row.label}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    fontSize: 14,
-                    color: 'var(--ink-secondary)',
-                  }}
-                >
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                    <span
-                      style={{
-                        width: 8,
-                        height: 8,
-                        borderRadius: 'var(--r-pill)',
-                        backgroundColor: row.color,
-                      }}
-                    />
-                    {row.label}
-                  </span>
-                  <b
-                    className="tabular-nums"
-                    style={{ fontSize: 17, fontWeight: 600, color: 'var(--ink-primary)' }}
-                  >
-                    <AnimatedNumber value={row.val} format />
-                  </b>
-                </div>
-              ))}
-
-              <div
-                style={{
-                  display: 'flex',
-                  height: 8,
-                  borderRadius: 'var(--r-pill)',
-                  overflow: 'hidden',
-                  gap: 2,
-                  backgroundColor: 'var(--bg-control)',
-                  marginTop: 4,
-                }}
-              >
-                <div
-                  style={{
-                    width: `${pct(metrics.approved)}%`,
-                    backgroundColor: 'var(--status-ok)',
-                    height: '100%',
-                  }}
-                />
-                <div
-                  style={{
-                    width: `${pct(metrics.pending)}%`,
-                    backgroundColor: 'var(--status-warn)',
-                    height: '100%',
-                  }}
-                />
-                <div
-                  style={{
-                    width: `${pct(metrics.rejected)}%`,
-                    backgroundColor: 'var(--status-bad)',
-                    height: '100%',
-                  }}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Action Desk Summary Card */}
-        <div className="dk-col-4 dk-card" style={{ justifyContent: 'space-between' }}>
-          <div className="dk-card-header">
-            <h2>Action desk</h2>
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              textAlign: 'center',
-              flex: 1,
-              gap: 12,
-            }}
-          >
-            <div
-              className="tabular-nums"
-              style={{
-                fontSize: 40,
-                fontWeight: 600,
-                lineHeight: 1.1,
-                color:
-                  metrics.pendingDmsCount > 0 ? 'var(--status-warn)' : 'var(--status-ok)',
-              }}
-            >
-              <AnimatedNumber value={metrics.pendingDmsCount} format />
-            </div>
-            <p className="caption">applicants awaiting WhatsApp status update</p>
-            <Button
-              type="button"
-              variant="primary"
-              block
-              onClick={() => onNavigateTab('Pending DMs')}
-            >
-              Review queue <ChevronRight size={18} />
-            </Button>
-          </div>
-        </div>
-
-        {/* Ward Overview Card */}
+        {/* Ward Leaderboard (6 Columns) */}
         <div className="dk-col-6 dk-card">
           <div className="dk-card-header">
-            <h2>Ward overview</h2>
-            <span className="caption">Select to filter</span>
+            <h2>Ward leaderboard</h2>
+            <span className="eyebrow">Click to filter</span>
           </div>
 
           <div className="dk-list-bars">
@@ -259,11 +289,11 @@ function DesktopOverviewComponent({
                   onClick={() => onGoRecords('All', w.name)}
                 >
                   <div className="dk-bar-labels">
-                    <span style={{ fontWeight: 600 }}>{w.name}</span>
-                    <span className="tabular-nums" style={{ fontWeight: 600 }}>
+                    <span style={{ fontWeight: 460 }}>{w.name}</span>
+                    <span className="tabular-nums" style={{ fontWeight: 480 }}>
                       {w.total}{' '}
-                      <span style={{ fontWeight: 400, color: 'var(--ink-secondary)' }}>
-                        ({w.pending} pending)
+                      <span style={{ fontWeight: 400, color: 'var(--ink-tertiary)' }}>
+                        · {w.pending} pending
                       </span>
                     </span>
                   </div>
@@ -279,44 +309,36 @@ function DesktopOverviewComponent({
           </div>
         </div>
 
-        {/* Recent Activity Card */}
+        {/* Recent Applications (6 Columns) */}
         <div className="dk-col-6 dk-card">
           <div className="dk-card-header">
-            <h2>Recent activity</h2>
+            <h2>Recent applications</h2>
+            <button
+              type="button"
+              onClick={() => onGoRecords('All')}
+              className="eyebrow"
+              style={{ color: 'var(--accent-periwinkle)' }}
+            >
+              View all
+            </button>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             {metrics.recentRecords.length === 0 ? (
-              <p className="caption">No recent activity.</p>
+              <p className="caption">No recent applications.</p>
             ) : (
               metrics.recentRecords.map((r) => (
                 <button
                   key={r.id}
                   type="button"
+                  className="dk-recent-row"
                   onClick={() => onSelectRecent(r)}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: 12,
-                    padding: '10px 12px',
-                    borderRadius: 'var(--r-md)',
-                    textAlign: 'left',
-                    width: '100%',
-                    minHeight: 48,
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = 'var(--bg-control)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = 'transparent';
-                  }}
                 >
                   <div style={{ minWidth: 0 }}>
                     <div
                       style={{
                         fontSize: 14,
-                        fontWeight: 600,
+                        fontWeight: 460,
                         color: 'var(--ink-primary)',
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
@@ -325,8 +347,8 @@ function DesktopOverviewComponent({
                     >
                       {r.name}
                     </div>
-                    <div className="caption tabular-nums">
-                      {r.refId === '—' ? 'No ref yet' : formatRef(r.refId)} · {r.locality}
+                    <div className="fine-print tabular-nums" style={{ marginTop: 2 }}>
+                      {displayCleanRef(r.refId)} · {r.locality}
                     </div>
                   </div>
                   <DkStatusPill status={r.status} />

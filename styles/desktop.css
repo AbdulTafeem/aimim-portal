@@ -1,132 +1,198 @@
-/* styles/desktop.css */
+/* styles/desktop.css — Mercury Night Desktop Shell, Sidebar & Bento Grid (60fps Optimized) */
 
 .dk-root {
   display: flex;
-  flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
   background-color: var(--bg-page);
   color: var(--ink-primary);
   font-family: var(--font-sans);
-  font-feature-settings: "ss03";
 }
 
 /* ==========================================================================
-   1. APPLE TOP NAVIGATION BAR (52px, Frosted, 1px Hairline Border)
+   1. 248px COLLAPSIBLE LEFT SIDEBAR
    ========================================================================== */
-.dk-header {
+.dk-sidebar {
   position: sticky;
   top: 0;
-  z-index: 100;
-  height: 52px;
-  padding: 0 24px;
+  height: 100vh;
+  height: 100dvh;
+  width: 248px;
+  flex-shrink: 0;
+  background-color: var(--bg-card);
+  border-right: 1px solid var(--divider);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px 12px;
+  transition: width 180ms cubic-bezier(0.2, 0, 0, 1);
+  z-index: 90;
+  overflow-x: hidden;
+  overflow-y: auto;
+  contain: layout style;
+}
+
+.dk-sidebar.is-collapsed {
+  width: 72px;
+  padding: 16px 10px;
+}
+
+.dk-sidebar-top {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.dk-brand-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  border-bottom: 1px solid var(--hairline);
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 4px;
 }
 
-.dk-header-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-shrink: 0;
+.dk-sidebar.is-collapsed .dk-brand-row {
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding: 0;
 }
 
 .dk-brand {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
+}
+
+.dk-sidebar.is-collapsed .dk-brand {
+  justify-content: center;
 }
 
 .dk-brand img {
-  width: 30px;
-  height: 30px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--hairline);
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: var(--r-pill);
   object-fit: cover;
+  flex-shrink: 0;
   display: block;
 }
 
 .dk-brand-text {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .dk-brand-text h2 {
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.24;
-  letter-spacing: -0.374px;
+  font-size: 15px;
+  font-weight: 480;
+  line-height: 1.25;
   color: var(--ink-primary);
-  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .dk-brand-text span {
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--ink-secondary);
+  font-size: 11px;
+  font-weight: 450;
+  letter-spacing: 0.04em;
+  color: var(--ink-tertiary);
 }
 
-.dk-header-center {
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.dk-header-center::-webkit-scrollbar {
-  display: none;
-}
-
-.dk-nav-horiz {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
+.dk-collapse-btn {
+  width: 34px;
+  height: 34px;
   border-radius: var(--r-pill);
-  background-color: var(--bg-control);
+  color: var(--ink-tertiary);
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: background-color 120ms ease, color 120ms ease;
 }
 
-.dk-nav-btn {
+.dk-collapse-btn:hover {
+  background-color: var(--bg-icon-btn);
+  color: var(--ink-primary);
+}
+
+.dk-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dk-nav-group-label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-tertiary);
+  padding: 0 12px 4px;
+  white-space: nowrap;
+}
+
+.dk-sidebar.is-collapsed .dk-nav-group-label {
+  text-align: center;
+  padding: 0 0 4px;
+  font-size: 10px;
+}
+
+.dk-nav-item {
   position: relative;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 14px;
+  justify-content: space-between;
+  gap: 10px;
+  height: 42px;
+  padding: 0 12px;
   border-radius: var(--r-pill);
   font-size: 14px;
-  font-weight: 400;
-  letter-spacing: -0.224px;
+  font-weight: 450;
   color: var(--ink-secondary);
   white-space: nowrap;
-  transition: background-color 120ms ease, color 120ms ease, transform 120ms var(--ease-apple);
+  transition: background-color 120ms ease, color 120ms ease;
 }
 
-.dk-nav-btn:hover {
+.dk-sidebar.is-collapsed .dk-nav-item {
+  justify-content: center;
+  padding: 0;
+}
+
+.dk-nav-item:hover {
+  background-color: var(--bg-icon-btn);
   color: var(--ink-primary);
 }
 
-.dk-nav-btn:active {
-  transform: scale(0.96);
+.dk-nav-item.is-active {
+  background-color: var(--accent-soft);
+  color: var(--ink-primary);
+  font-weight: 500;
 }
 
-.dk-nav-btn.is-active {
-  background-color: var(--bg-card);
-  color: var(--ink-primary);
-  font-weight: 600;
+.dk-nav-item.is-active .dk-nav-icon {
+  color: var(--accent-periwinkle);
+}
+
+.dk-nav-item-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 
 .dk-nav-badge {
-  background-color: var(--status-bad);
-  color: #ffffff;
+  background-color: var(--accent);
+  color: var(--ink-on-accent);
   font-size: 11px;
-  font-weight: 700;
-  height: 18px;
-  min-width: 18px;
-  padding: 0 5px;
+  font-weight: 500;
+  height: 20px;
+  min-width: 20px;
+  padding: 0 6px;
   border-radius: var(--r-pill);
   display: inline-flex;
   align-items: center;
@@ -134,34 +200,135 @@
   font-variant-numeric: tabular-nums;
 }
 
-.dk-header-right {
+.dk-sidebar-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--divider);
+}
+
+.dk-sync-pill {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-shrink: 0;
-}
-
-.dk-sync-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  padding: 8px 12px;
+  border-radius: var(--r-pill);
+  background-color: var(--bg-elevated);
   font-size: 12px;
   color: var(--ink-secondary);
-  padding-right: 8px;
-  border-right: 1px solid var(--hairline);
+  white-space: nowrap;
+}
+
+.dk-sidebar.is-collapsed .dk-sync-pill {
+  justify-content: center;
+  padding: 8px;
 }
 
 .dk-sync-dot {
   width: 7px;
   height: 7px;
   border-radius: var(--r-pill);
+  flex-shrink: 0;
 }
 
-@media (max-width: 1280px) {
-  .dk-sync-status span,
-  .dk-brand-text span {
-    display: none;
-  }
+.dk-user-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px 0 6px;
+  border-radius: var(--r-pill);
+  background-color: var(--bg-elevated);
+  color: var(--ink-primary);
+  font-size: 14px;
+  font-weight: 460;
+  width: 100%;
+  transition: background-color 120ms ease;
+}
+
+.dk-sidebar.is-collapsed .dk-user-card {
+  justify-content: center;
+  padding: 0;
+}
+
+.dk-user-card:hover {
+  background-color: var(--bg-secondary-pill);
+}
+
+/* ==========================================================================
+   2. MAIN WORKSPACE COLUMN & SOLID ZERO-LAG TOP BAR
+   ========================================================================== */
+.dk-main-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dk-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 80;
+  height: 56px;
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background-color: var(--bg-page);
+  border-bottom: 1px solid var(--divider);
+  contain: layout style;
+}
+
+.dk-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.dk-topbar-title {
+  font-size: 16px;
+  font-weight: 460;
+  color: var(--ink-primary);
+  white-space: nowrap;
+}
+
+.dk-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dk-search-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 36px;
+  min-width: 220px;
+  padding: 0 10px 0 14px;
+  border-radius: var(--r-pill);
+  background-color: var(--bg-card);
+  color: var(--ink-tertiary);
+  font-size: 13px;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.dk-search-trigger:hover {
+  background-color: var(--bg-elevated);
+  color: var(--ink-secondary);
+}
+
+.dk-kbd {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-tertiary);
+  background-color: var(--bg-elevated);
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
 }
 
 .dk-icon-btn {
@@ -170,66 +337,49 @@
   border-radius: var(--r-pill);
   display: inline-grid;
   place-items: center;
-  background-color: var(--bg-icon-btn);
+  background-color: var(--bg-card);
+  color: var(--ink-secondary);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.dk-icon-btn:hover {
+  background-color: var(--bg-elevated);
   color: var(--ink-primary);
-  transition: transform 120ms var(--ease-apple);
-}
-
-.dk-icon-btn:active {
-  transform: scale(0.96);
-}
-
-.dk-user-card {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 12px 0 4px;
-  border-radius: var(--r-pill);
-  background-color: var(--bg-icon-btn);
-  color: var(--ink-primary);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: -0.224px;
-  transition: transform 120ms var(--ease-apple);
-}
-
-.dk-user-card:active {
-  transform: scale(0.96);
 }
 
 .dk-popover {
   background-color: var(--bg-card);
-  border: 1px solid var(--hairline);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-float);
   padding: 12px;
-  min-width: 240px;
+  min-width: 248px;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
 /* ==========================================================================
-   2. MAIN CONTENT CONTAINER & GRID
+   3. CONTENT CONTAINER (MAX 1440px) & 12-COL BENTO GRID
    ========================================================================== */
 .dk-content {
   width: 100%;
-  max-width: 1360px;
+  max-width: 1440px;
   margin: 0 auto;
-  padding: 32px 24px 64px;
+  padding: 28px 32px 64px;
   flex: 1;
 }
 
 .dk-grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 24px;
+  gap: 20px;
 }
 
 .dk-col-12 { grid-column: span 12; }
 .dk-col-8 { grid-column: span 8; }
+.dk-col-7 { grid-column: span 7; }
 .dk-col-6 { grid-column: span 6; }
+.dk-col-5 { grid-column: span 5; }
 .dk-col-4 { grid-column: span 4; }
 
 .dk-page-header {
@@ -237,19 +387,17 @@
 }
 
 .dk-page-header h1 {
-  font-size: 40px;
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: 0;
+  font-size: 32px;
+  font-weight: 430;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
   color: var(--ink-primary);
   margin: 0 0 6px;
 }
 
 .dk-page-header p {
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 400;
-  line-height: 1.47;
-  letter-spacing: -0.374px;
   color: var(--ink-secondary);
   margin: 0;
 }
@@ -262,15 +410,42 @@
 }
 
 /* ==========================================================================
-   3. FLAT APPLE CARDS, KPI ROW & BUTTONS (Zero Shadows)
+   4. SURFACE-FILL CARDS, HERO CARD, KPI TILES & PILL BUTTONS
    ========================================================================== */
 .dk-card {
   background-color: var(--bg-card);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-lg);
+  border-radius: var(--r-md);
   padding: 24px;
   display: flex;
   flex-direction: column;
+}
+
+.dk-hero-card {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--bg-card);
+  border-radius: var(--r-lg);
+  padding: 28px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.dk-hero-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--hero-glow);
+  pointer-events: none;
+}
+
+.dk-hero-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
 .dk-card-header {
@@ -281,10 +456,10 @@
 }
 
 .dk-card-header h2 {
-  font-size: 21px;
-  font-weight: 600;
-  line-height: 1.19;
-  letter-spacing: -0.224px;
+  font-size: 20px;
+  font-weight: 460;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
   color: var(--ink-primary);
   margin: 0;
 }
@@ -292,37 +467,38 @@
 .dk-kpi-row {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 24px;
+  gap: 20px;
 }
 
 .dk-kpi-card {
   background-color: var(--bg-card);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-lg);
-  padding: 24px;
+  border-radius: var(--r-md);
+  padding: 20px 24px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   cursor: pointer;
-  transition: transform 120ms var(--ease-apple);
+  transition: background-color 120ms ease;
 }
 
-.dk-kpi-card:active {
-  transform: scale(0.98);
+.dk-kpi-card:hover {
+  background-color: var(--bg-elevated);
 }
 
 .dk-kpi-top {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 450;
   color: var(--ink-secondary);
 }
 
 .dk-kpi-value {
-  font-size: 40px;
-  font-weight: 600;
-  line-height: 1.1;
+  font-size: 36px;
+  font-weight: 360;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
   color: var(--ink-primary);
   font-variant-numeric: tabular-nums;
 }
@@ -336,20 +512,15 @@
   padding: 8px 18px;
   border-radius: var(--r-pill);
   font-size: 14px;
-  font-weight: 600;
-  letter-spacing: -0.224px;
+  font-weight: 480;
   white-space: nowrap;
-  border: 1px solid transparent;
-  transition: transform 120ms var(--ease-apple), background-color 120ms ease, opacity 120ms ease;
-}
-
-.dk-btn:active:not(:disabled) {
-  transform: scale(0.96);
+  border: 0;
+  transition: background-color 120ms ease, opacity 120ms ease;
 }
 
 .dk-btn:disabled,
 .dk-btn.is-disabled {
-  opacity: 0.45;
+  opacity: 0.42;
   pointer-events: none;
 }
 
@@ -358,21 +529,32 @@
   color: var(--ink-on-accent);
 }
 
+.dk-btn-primary:hover:not(:disabled) {
+  background-color: var(--accent-pressed);
+}
+
 .dk-btn-secondary {
-  background-color: transparent;
-  color: var(--accent);
-  border-color: var(--accent);
+  background-color: var(--bg-secondary-pill);
+  color: var(--ink-primary);
+}
+
+.dk-btn-secondary:hover:not(:disabled) {
+  background-color: var(--bg-secondary-pill-hover);
 }
 
 .dk-btn-utility {
-  border-radius: var(--r-sm);
   background-color: var(--bg-utility-btn);
   color: var(--ink-utility-btn);
 }
 
 .dk-btn-ghost {
   background-color: transparent;
-  color: var(--accent);
+  color: var(--ink-secondary);
+}
+
+.dk-btn-ghost:hover:not(:disabled) {
+  background-color: var(--bg-icon-btn);
+  color: var(--ink-primary);
 }
 
 .dk-w-full {
@@ -385,7 +567,7 @@
 }
 
 /* ==========================================================================
-   4. PROGRESS BARS, RINGS & BREAKDOWN LISTS
+   5. PROGRESS BARS, RINGS & WARD LEADERBOARD BARS
    ========================================================================== */
 .dk-ring {
   position: relative;
@@ -404,20 +586,20 @@
 
 .dk-ring-fill {
   fill: none;
-  stroke: var(--accent);
+  stroke: var(--accent-periwinkle);
   stroke-linecap: round;
-  transition: stroke-dashoffset 0.8s var(--ease-out-expo);
+  transition: stroke-dashoffset 0.5s cubic-bezier(0.2, 0, 0, 1);
 }
 
 .dk-ring-label {
   position: absolute;
   font-size: 24px;
-  font-weight: 600;
+  font-weight: 420;
   color: var(--ink-primary);
 }
 
 .dk-progress {
-  height: 8px;
+  height: 6px;
   border-radius: var(--r-pill);
   background-color: var(--bg-control);
   overflow: hidden;
@@ -426,16 +608,16 @@
 .dk-progress-fill {
   width: 100%;
   height: 100%;
-  background-color: var(--accent);
+  background-color: var(--accent-periwinkle);
   transform-origin: left center;
-  transition: transform 0.6s var(--ease-out-expo);
+  transition: transform 0.4s cubic-bezier(0.2, 0, 0, 1);
   border-radius: var(--r-pill);
 }
 
 .dk-list-bars {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .dk-bar-row {
@@ -443,6 +625,11 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  padding: 4px 0;
+}
+
+.dk-bar-row:hover .dk-bar-labels {
+  color: var(--accent-periwinkle);
 }
 
 .dk-bar-labels {
@@ -451,16 +638,33 @@
   align-items: center;
   font-size: 14px;
   color: var(--ink-primary);
+  transition: color 120ms ease;
+}
+
+.dk-recent-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  text-align: left;
+  width: 100%;
+  min-height: 48px;
+  transition: background-color 120ms ease;
+}
+
+.dk-recent-row:hover {
+  background-color: var(--bg-elevated);
 }
 
 /* ==========================================================================
-   5. CLEAN APPLE TABLES (14px Rows, Sticky Header, Hairline Separators)
+   6. CLEAN DENSE TABLES (Sticky Header, Hairline Row Dividers)
    ========================================================================== */
 .dk-table-container {
   overflow-x: auto;
   background-color: var(--bg-card);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-lg);
+  border-radius: var(--r-md);
 }
 
 .dk-table {
@@ -470,17 +674,16 @@
 
 .dk-table th {
   position: sticky;
-  top: 52px;
+  top: 56px;
   z-index: 10;
   background-color: var(--bg-elevated);
   padding: 12px 16px;
   text-align: left;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-tertiary);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  border-bottom: 1px solid var(--hairline);
+  letter-spacing: 0.08em;
   white-space: nowrap;
 }
 
@@ -488,8 +691,7 @@
   padding: 12px 16px;
   font-size: 14px;
   font-weight: 400;
-  line-height: 1.43;
-  letter-spacing: -0.224px;
+  line-height: 1.4;
   color: var(--ink-primary);
   border-bottom: 1px solid var(--divider);
   vertical-align: middle;
@@ -497,11 +699,10 @@
 
 .dk-table tbody tr {
   cursor: pointer;
-  transition: background-color 100ms ease;
 }
 
 .dk-table tbody tr:hover td {
-  background-color: var(--bg-control);
+  background-color: var(--bg-elevated);
 }
 
 .dk-table tbody tr.is-selected td {
@@ -517,19 +718,18 @@
 }
 
 /* ==========================================================================
-   6. DESKTOP SPLIT VIEW (PENDING DMs) & DRAWER
+   7. THREE-PANE PENDING DMs, RIGHT DRAWER & SPOTLIGHT
    ========================================================================== */
 .dk-split-view {
   display: flex;
-  gap: 24px;
-  height: calc(100dvh - 180px);
+  gap: 20px;
+  height: calc(100dvh - 190px);
   min-height: 520px;
 }
 
 .dk-split-pane {
   background-color: var(--bg-card);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-lg);
+  border-radius: var(--r-md);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -549,10 +749,11 @@
   justify-content: space-between;
   align-items: center;
   gap: 12px;
+  transition: background-color 120ms ease;
 }
 
 .dk-queue-item:hover {
-  background-color: var(--bg-control);
+  background-color: var(--bg-elevated);
 }
 
 .dk-queue-item.is-active {
@@ -567,7 +768,6 @@
   flex-direction: column;
   overflow: hidden;
   background-color: var(--bg-card);
-  border-left: 1px solid var(--hairline);
   box-shadow: var(--shadow-float);
   position: fixed;
   top: 0;
@@ -609,7 +809,6 @@
 .dk-spotlight-panel {
   width: min(560px, 100%);
   background-color: var(--bg-card);
-  border: 1px solid var(--hairline);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-float);
   padding: 16px;

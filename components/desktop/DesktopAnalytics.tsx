@@ -4,6 +4,7 @@
 import React from 'react';
 import { Printer } from 'lucide-react';
 import { DkMemberBadge } from './DesktopShared';
+import { DkRing } from '../Rings';
 import { Button } from '../UIComponents';
 
 export interface DesktopAnalyticsMetrics {
@@ -25,19 +26,57 @@ interface DesktopAnalyticsProps {
 function DesktopAnalyticsComponent({ metrics, pct, onGoRecords }: DesktopAnalyticsProps) {
   const clampScale = (v: number) => Math.max(0, Math.min(1, v));
 
+  const totals = metrics.memberReport.reduce(
+    (acc, [, s]) => {
+      acc.total += s.total;
+      acc.approved += s.approved;
+      acc.dmSent += s.dmSent;
+      return acc;
+    },
+    { total: 0, approved: 0, dmSent: 0 }
+  );
+
+  const approvalRate = totals.total > 0 ? Math.round((totals.approved / totals.total) * 100) : 0;
+  const dmCompletionRate = totals.total > 0 ? Math.round((totals.dmSent / totals.total) * 100) : 0;
+
   return (
     <div>
       <div className="dk-page-header dk-flex-between">
         <div>
           <h1>Analytics</h1>
-          <p>Team workload, rejection breakdown, and pending aging</p>
+          <p>Approval velocity, pending aging, rejection causes, and team performance</p>
         </div>
-        <Button type="button" variant="utility" onClick={() => window.print()}>
+        <Button type="button" variant="secondary" onClick={() => window.print()}>
           <Printer size={16} /> Print report
         </Button>
       </div>
 
       <div className="dk-grid">
+        {/* Completion Rings */}
+        <div className="dk-col-4 dk-card" style={{ justifyContent: 'space-between' }}>
+          <div className="dk-card-header">
+            <h2>Completion rates</h2>
+          </div>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-around',
+              gap: 16,
+              padding: '8px 0',
+            }}
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+              <DkRing value={approvalRate} size={116} stroke={9} />
+              <span className="caption">Approval rate</span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+              <DkRing value={dmCompletionRate} size={116} stroke={9} />
+              <span className="caption">DM outreach</span>
+            </div>
+          </div>
+        </div>
+
         {/* Pending Aging */}
         <div className="dk-col-4 dk-card">
           <div className="dk-card-header">
@@ -47,7 +86,7 @@ function DesktopAnalyticsComponent({ metrics, pct, onGoRecords }: DesktopAnalyti
             {[
               { label: '0–3 days', count: metrics.aging['0-3'], color: 'var(--status-ok)' },
               { label: '4–7 days', count: metrics.aging['4-7'], color: 'var(--status-warn)' },
-              { label: '8+ days', count: metrics.aging['8+'], color: 'var(--status-bad)' },
+              { label: '8+ days overdue', count: metrics.aging['8+'], color: 'var(--status-bad)' },
             ].map((b) => (
               <button
                 key={b.label}
@@ -57,8 +96,8 @@ function DesktopAnalyticsComponent({ metrics, pct, onGoRecords }: DesktopAnalyti
                 onClick={() => onGoRecords('Pending')}
               >
                 <div className="dk-bar-labels">
-                  <span style={{ fontWeight: b.label === '8+ days' ? 600 : 400 }}>{b.label}</span>
-                  <span className="tabular-nums" style={{ fontWeight: 600 }}>
+                  <span style={{ fontWeight: b.label.startsWith('8+') ? 480 : 400 }}>{b.label}</span>
+                  <span className="tabular-nums" style={{ fontWeight: 480 }}>
                     {b.count}
                   </span>
                 </div>
@@ -81,11 +120,11 @@ function DesktopAnalyticsComponent({ metrics, pct, onGoRecords }: DesktopAnalyti
         </div>
 
         {/* Rejection Reasons */}
-        <div className="dk-col-8 dk-card">
+        <div className="dk-col-4 dk-card">
           <div className="dk-card-header">
             <h2>Rejection reasons</h2>
           </div>
-          <div className="dk-list-bars" style={{ maxHeight: 240, overflowY: 'auto' }}>
+          <div className="dk-list-bars" style={{ maxHeight: 220, overflowY: 'auto' }}>
             {metrics.rejectBreakdown.length === 0 && (
               <p className="caption">No rejected applications found.</p>
             )}
@@ -100,8 +139,17 @@ function DesktopAnalyticsComponent({ metrics, pct, onGoRecords }: DesktopAnalyti
                   onClick={() => onGoRecords('Rejected', 'All', 'All', reason)}
                 >
                   <div className="dk-bar-labels">
-                    <span>{reason}</span>
-                    <span className="tabular-nums" style={{ fontWeight: 600 }}>
+                    <span
+                      style={{
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        maxWidth: '75%',
+                      }}
+                    >
+                      {reason}
+                    </span>
+                    <span className="tabular-nums" style={{ fontWeight: 480 }}>
                       {count}
                     </span>
                   </div>
@@ -122,8 +170,8 @@ function DesktopAnalyticsComponent({ metrics, pct, onGoRecords }: DesktopAnalyti
 
         {/* Team Performance Table */}
         <div className="dk-col-12 dk-card" style={{ padding: 0, overflow: 'hidden' }}>
-          <div style={{ padding: '20px 24px 16px' }}>
-            <h2 style={{ fontSize: 21 }}>Team performance report</h2>
+          <div style={{ padding: '24px 24px 16px' }}>
+            <h2>Team performance</h2>
           </div>
           <div style={{ overflowX: 'auto' }}>
             <table className="dk-table dk-static-head">
@@ -149,8 +197,8 @@ function DesktopAnalyticsComponent({ metrics, pct, onGoRecords }: DesktopAnalyti
                       style={{
                         textAlign: 'center',
                         cursor: 'pointer',
-                        color: 'var(--accent)',
-                        fontWeight: 600,
+                        color: 'var(--accent-periwinkle)',
+                        fontWeight: 480,
                       }}
                     >
                       {stats.total}
@@ -158,21 +206,21 @@ function DesktopAnalyticsComponent({ metrics, pct, onGoRecords }: DesktopAnalyti
                     <td
                       onClick={() => onGoRecords('Approved', 'All', member)}
                       className="tabular-nums"
-                      style={{ textAlign: 'center', cursor: 'pointer' }}
+                      style={{ textAlign: 'center', cursor: 'pointer', color: 'var(--status-ok)' }}
                     >
                       {stats.approved}
                     </td>
                     <td
                       onClick={() => onGoRecords('Rejected', 'All', member)}
                       className="tabular-nums"
-                      style={{ textAlign: 'center', cursor: 'pointer' }}
+                      style={{ textAlign: 'center', cursor: 'pointer', color: 'var(--status-bad)' }}
                     >
                       {stats.rejected}
                     </td>
                     <td
                       onClick={() => onGoRecords('Pending', 'All', member)}
                       className="tabular-nums"
-                      style={{ textAlign: 'center', cursor: 'pointer' }}
+                      style={{ textAlign: 'center', cursor: 'pointer', color: 'var(--status-warn)' }}
                     >
                       {stats.pending}
                     </td>

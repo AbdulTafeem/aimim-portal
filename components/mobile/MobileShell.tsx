@@ -1,7 +1,7 @@
 // components/mobile/MobileShell.tsx
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   m,
   useScroll,
@@ -13,9 +13,10 @@ import {
 import {
   RefreshCw,
   Loader2,
-  LayoutDashboard,
+  Home,
   FileText,
   Bell,
+  BookOpen,
   BarChart3,
   Users,
   LogOut,
@@ -31,17 +32,20 @@ import {
   ListRow,
   Skeleton,
 } from '../UIComponents';
+import { SPRING_SNAPPY } from '../../lib/motion';
 import { Avatar, todayLabel, greetingFor } from './MobileShared';
 import MobileOverview, { MobileMetricsSummary } from './MobileOverview';
 import MobileRecords from './MobileRecords';
 import MobilePending from './MobilePending';
 import MobileAnalytics, { MobileAnalyticsMetrics } from './MobileAnalytics';
+import MobileRolls, { RollDatasetKey } from './MobileRolls';
 
 const MOBILE_TABS = [
-  { id: 'Overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'Overview', label: 'Home', icon: Home },
   { id: 'Records', label: 'Records', icon: FileText },
   { id: 'Pending DMs', label: 'DMs', icon: Bell },
-  { id: 'Analytics', label: 'Analytics', icon: BarChart3 },
+  { id: 'Rolls', label: 'Rolls', icon: BookOpen },
+  { id: 'Analytics', label: 'Stats', icon: BarChart3 },
 ];
 
 type ThemePref = 'system' | 'light' | 'dark';
@@ -147,6 +151,15 @@ export default function MobileShell({
   recordSheetNode,
 }: MobileShellProps) {
   const [isScrolled, setIsScrolled] = useState(false);
+  const [selectedRoll, setSelectedRoll] = useState<RollDatasetKey>('kismatpur');
+  const [rollTotals, setRollTotals] = useState<{
+    kismatpur: number | null;
+    draft2026: number | null;
+  }>({
+    kismatpur: null,
+    draft2026: null,
+  });
+
   const [themePref, setThemePref] = useState<ThemePref>(() => {
     if (typeof window !== 'undefined') {
       try {
@@ -171,7 +184,19 @@ export default function MobileShell({
     } catch {}
   };
 
-  // Single scroll listener: collapses 34px large title into 17px centered header title
+  const handleRollLoaded = useCallback((roll: RollDatasetKey, total: number) => {
+    setRollTotals((prev) => (prev[roll] === total ? prev : { ...prev, [roll]: total }));
+  }, []);
+
+  const handleOpenRoll = useCallback(
+    (rollKey: RollDatasetKey) => {
+      setSelectedRoll(rollKey);
+      onTabChange('Rolls');
+    },
+    [onTabChange]
+  );
+
+  // Single scroll listener: collapses 30px large title into 16px centered header title
   const { scrollY } = useScroll();
   const inlineTitleOpacity = useTransform(scrollY, [24, 52], [0, 1]);
   const largeTitleOpacity = useTransform(scrollY, [0, 44], [1, 0]);
@@ -261,13 +286,20 @@ export default function MobileShell({
     formTypeFilter !== 'All' ||
     rejectFilter !== 'All';
 
-  const headerTitle = activeTab === 'Pending DMs' ? 'DMs' : activeTab;
+  const headerTitle =
+    activeTab === 'Overview'
+      ? 'Home'
+      : activeTab === 'Pending DMs'
+      ? 'DMs'
+      : activeTab === 'Analytics'
+      ? 'Stats'
+      : activeTab;
 
   return (
     <>
       {recordSheetNode}
 
-      {/* Top Navigation Bar (Frosted Blur Layer #1) */}
+      {/* Top Collapsible Greeting Header (Frosted Blur Layer #1) */}
       <header className={`ios-m-header ios-frosted ${isScrolled ? 'is-scrolled' : ''}`}>
         <div className="ios-m-header__bar">
           <div className="ios-m-header__left">
@@ -314,11 +346,15 @@ export default function MobileShell({
             scale: ptrScale,
           }}
         >
-          <Loader2 size={16} className="animate-spin" style={{ color: 'var(--accent)' }} />
+          <Loader2
+            size={16}
+            className="animate-spin"
+            style={{ color: 'var(--accent-periwinkle)' }}
+          />
           <span>Syncing</span>
         </m.div>
 
-        {/* iOS Collapsing Large Title */}
+        {/* Collapsing Greeting / Page Title */}
         <m.div
           style={{ opacity: largeTitleOpacity, y: largeTitleY }}
           className="ios-m-large-title-wrap"
@@ -339,13 +375,16 @@ export default function MobileShell({
               {pendingDms.length} awaiting WhatsApp update
             </p>
           )}
+          {activeTab === 'Rolls' && (
+            <p className="ios-m-large-sub">Bandlaguda Jagir Electoral Rolls · Parts 97–122</p>
+          )}
         </m.div>
 
-        {/* Active Tab View (Instant Switch, No Page Slide Animation) */}
-        {showSkeleton ? (
+        {/* Active Tab View */}
+        {showSkeleton && activeTab !== 'Rolls' ? (
           <div className="ios-m-stack">
             <Skeleton height={168} />
-            <Skeleton height={120} />
+            <Skeleton height={104} />
             <Skeleton height={180} />
           </div>
         ) : activeTab === 'Overview' ? (
@@ -353,11 +392,14 @@ export default function MobileShell({
             firstName={firstName}
             metrics={metricsSummary}
             wardSummaries={wardSummaries}
+            kismatpurTotal={rollTotals.kismatpur}
+            draft2026Total={rollTotals.draft2026}
             pct={pct}
             titleY={largeTitleY}
             titleOpacity={largeTitleOpacity}
             onGoRecords={goRecords}
             onNavigateTab={onTabChange}
+            onOpenRoll={handleOpenRoll}
           />
         ) : activeTab === 'Records' ? (
           <MobileRecords
@@ -387,6 +429,12 @@ export default function MobileShell({
             onWhatsApp={triggerWhatsAppFlow}
             onMarkSent={executeDmSentWrite}
           />
+        ) : activeTab === 'Rolls' ? (
+          <MobileRolls
+            selectedRoll={selectedRoll}
+            onSelectRoll={setSelectedRoll}
+            onRollLoaded={handleRollLoaded}
+          />
         ) : (
           <MobileAnalytics
             metrics={analyticsMetrics}
@@ -396,32 +444,42 @@ export default function MobileShell({
         )}
       </main>
 
-      {/* Bottom Tab Bar (49px + Safe Area Bottom, Frosted Blur Layer #2) */}
-      <nav className="ios-tabbar ios-frosted" aria-label="Primary tabs">
-        {MOBILE_TABS.map((tab) => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              className="ios-tabbar__item"
-              onClick={() => onTabChange(tab.id)}
-              aria-current={active ? 'page' : undefined}
-            >
-              <span className="ios-tabbar__icon-wrap">
-                <Icon size={24} strokeWidth={active ? 2.25 : 1.75} />
-                {tab.id === 'Pending DMs' && pendingDms.length > 0 && (
-                  <span className="ios-tabbar__badge">
-                    {pendingDms.length > 99 ? '99+' : pendingDms.length}
-                  </span>
+      {/* Floating Bottom Dock with 5 Tabs & Animated Active Pill (Frosted Blur Layer #2) */}
+      <div className="mn-dock-wrap">
+        <nav className="mn-dock" aria-label="Primary tabs">
+          {MOBILE_TABS.map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                className="mn-dock__item"
+                onClick={() => onTabChange(tab.id)}
+                aria-current={active ? 'page' : undefined}
+              >
+                {active && (
+                  <m.span
+                    layoutId="mn-dock-active-pill"
+                    className="mn-dock__pill"
+                    transition={SPRING_SNAPPY}
+                    aria-hidden="true"
+                  />
                 )}
-              </span>
-              <span className="ios-tabbar__label">{tab.label}</span>
-            </button>
-          );
-        })}
-      </nav>
+                <span className="mn-dock__icon-wrap">
+                  <Icon size={20} strokeWidth={active ? 2.1 : 1.75} />
+                  {tab.id === 'Pending DMs' && pendingDms.length > 0 && (
+                    <span className="mn-dock__badge">
+                      {pendingDms.length > 99 ? '99+' : pendingDms.length}
+                    </span>
+                  )}
+                </span>
+                <span className="mn-dock__label">{tab.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
 
       {/* Filters Bottom Sheet */}
       <BottomSheet
@@ -437,9 +495,9 @@ export default function MobileShell({
                 setShowMobileFilters(false);
               }}
               style={{
-                color: 'var(--accent)',
-                fontSize: 14,
-                fontWeight: 600,
+                color: 'var(--accent-periwinkle)',
+                fontSize: 13,
+                fontWeight: 480,
                 minHeight: 44,
                 padding: '0 8px',
               }}
@@ -603,7 +661,7 @@ export default function MobileShell({
 
           <GroupedList header="Session">
             <ListRow
-              leading={<Users size={20} style={{ color: 'var(--accent)' }} />}
+              leading={<Users size={20} style={{ color: 'var(--accent-periwinkle)' }} />}
               title="Switch Member"
               chevron
               onClick={() => {

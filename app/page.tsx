@@ -13,6 +13,7 @@ import {
   BarChart3,
   Phone,
   Mail,
+  ShieldCheck,
 } from 'lucide-react';
 import Dashboard from '@/components/Dashboard';
 import { Button, BottomSheet, GroupedList, ListRow } from '@/components/UIComponents';
@@ -23,18 +24,18 @@ import '../styles/login.css';
 const FEATURE_CARDS = [
   {
     icon: RefreshCw,
-    title: 'Realtime sync',
-    desc: 'Google Sheet updates every 2 minutes',
+    title: 'Realtime sheet sync',
+    desc: 'Automatic updates every 2 minutes from the central directory',
   },
   {
     icon: MessageCircle,
     title: 'One-tap WhatsApp DMs',
-    desc: 'Templates for approved, rejected and pending',
+    desc: 'Ready templates for approved, pending and correction updates',
   },
   {
     icon: BarChart3,
     title: 'Ward-wise tracking',
-    desc: 'Pending and approved counts per ward',
+    desc: 'Live application counts and electoral rolls across parts 97–122',
   },
 ];
 
@@ -154,7 +155,7 @@ export default function Home() {
           backgroundColor: 'var(--bg-page)',
         }}
       >
-        <Loader2 style={{ width: 28, height: 28, color: 'var(--accent)' }} className="animate-spin" />
+        <Loader2 style={{ width: 28, height: 28, color: 'var(--accent-periwinkle)' }} className="animate-spin" />
       </div>
     );
   }
@@ -172,114 +173,140 @@ export default function Home() {
     : {
         initial: { opacity: 0, y: 10 },
         animate: { opacity: 1, y: 0 },
-        transition: { duration: 0.35, ease: EASE_OUT_EXPO },
+        transition: { duration: 0.28, ease: EASE_OUT_EXPO },
       };
 
   return (
     <LazyMotion features={domAnimation}>
-      <div className="ios-login-shell">
-        <m.main className="ios-login-main" {...enterProps}>
-          {/* Centered App Logo & Apple Large Title */}
-          <div className="ios-login-hero">
-            <div className="ios-login-logo">
-              <img src="/images.jpg" alt="AIMIM Bandlaguda Jagir" width={68} height={68} />
-            </div>
-            <div>
-              <h1 className="ios-login-title">AIMIM Portal</h1>
-              <p className="ios-login-sub">Bandlaguda Jagir · Voter ID Team</p>
-            </div>
-          </div>
+      <div className="mn-login-shell">
+        <div className="mn-login-glow" aria-hidden="true" />
 
-          {/* Pill Passkey Input & Primary Pill Continue Button */}
-          <form ref={formRef} onSubmit={handleLogin} className="ios-login-form" noValidate>
-            <div className={`ios-passkey-field ${error ? 'ios-passkey-field--error' : ''}`}>
-              <KeyRound size={18} className="ios-passkey-icon" aria-hidden="true" />
-              <input
-                id="passkey-input"
-                className="ios-passkey-input"
-                type={showPassword ? 'text' : 'password'}
-                placeholder="Executive passkey"
-                aria-label="Executive passkey"
-                value={passkey}
-                onFocus={handleInputFocus}
-                onChange={(e) => {
-                  setPasskey(e.target.value);
-                  if (error) setError('');
+        <m.main className="mn-login-container" {...enterProps}>
+          {/* Brand & Feature Panel (Left on Desktop, Top on Mobile) */}
+          <section className="mn-login-brand">
+            <div className="mn-login-emblem">
+              <img src="/images.jpg" alt="AIMIM Bandlaguda Jagir" width={62} height={62} />
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <span className="mn-login-eyebrow">DEV 121 · Bandlaguda Jagir</span>
+              <h1 className="mn-login-title">AIMIM Portal</h1>
+              <p className="mn-login-sub">
+                Voter ID application management, ward tracking, and direct applicant updates for the Bandlaguda Jagir team.
+              </p>
+            </div>
+
+            <div aria-label="Portal highlights" className="mn-login-highlights">
+              {FEATURE_CARDS.map((card) => {
+                const Icon = card.icon;
+                return (
+                  <div key={card.title} className="mn-login-highlight">
+                    <div className="mn-login-highlight__icon" aria-hidden="true">
+                      <Icon size={17} />
+                    </div>
+                    <div>
+                      <h2 className="mn-login-highlight__title">{card.title}</h2>
+                      <p className="mn-login-highlight__desc">{card.desc}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Passkey Card (Right on Desktop, Center on Mobile) */}
+          <section className="mn-login-card" aria-label="Team sign in">
+            <div className="mn-login-card__head">
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  color: 'var(--accent-periwinkle)',
+                  fontSize: 12,
+                  fontWeight: 480,
+                  marginBottom: 4,
                 }}
-                required
-                autoComplete="current-password"
-                autoCapitalize="off"
-                autoCorrect="off"
-                spellCheck={false}
-                enterKeyHint="go"
-              />
-              <button
-                type="button"
-                className="ios-passkey-eye"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? 'Hide passkey' : 'Show passkey'}
               >
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
+                <ShieldCheck size={15} />
+                <span>Authorized Team Access</span>
+              </div>
+              <h2 className="mn-login-card__title">Sign in to workspace</h2>
+              <p className="mn-login-card__sub">Enter your team executive passkey to continue.</p>
             </div>
 
-            <div className="ios-login-error-slot" aria-live="polite">
-              {error && (
-                <span className="ios-login-error" role="alert">
-                  <AlertCircle size={15} aria-hidden="true" />
-                  <span>{error}</span>
-                </span>
-              )}
-            </div>
+            <form ref={formRef} onSubmit={handleLogin} className="mn-login-form" noValidate>
+              <div className={`mn-passkey-field ${error ? 'mn-passkey-field--error' : ''}`}>
+                <KeyRound size={18} className="mn-passkey-icon" aria-hidden="true" />
+                <input
+                  id="passkey-input"
+                  className="mn-passkey-input"
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Executive passkey"
+                  aria-label="Executive passkey"
+                  value={passkey}
+                  onFocus={handleInputFocus}
+                  onChange={(e) => {
+                    setPasskey(e.target.value);
+                    if (error) setError('');
+                  }}
+                  required
+                  autoComplete="current-password"
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="go"
+                />
+                <button
+                  type="button"
+                  className="mn-passkey-eye"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide passkey' : 'Show passkey'}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
 
-            <Button type="submit" variant="primary" block disabled={isSubmitting}>
-              {isSubmitting ? (
-                <Loader2 size={20} className="animate-spin" />
-              ) : (
-                'Continue'
-              )}
-            </Button>
-          </form>
+              <div className="mn-login-error-slot" aria-live="polite">
+                {error && (
+                  <span className="mn-login-error" role="alert">
+                    <AlertCircle size={15} aria-hidden="true" />
+                    <span>{error}</span>
+                  </span>
+                )}
+              </div>
 
-          {/* Horizontal Scroll-Snap Feature Cards (CSS Only) */}
-          <section aria-label="Portal highlights" className="ios-login-cards">
-            {FEATURE_CARDS.map((card) => {
-              const Icon = card.icon;
-              return (
-                <div key={card.title} className="ios-login-card">
-                  <div className="ios-login-card__icon" aria-hidden="true">
-                    <Icon size={18} />
-                  </div>
-                  <div>
-                    <h2 className="ios-login-card__title">{card.title}</h2>
-                    <p className="ios-login-card__desc">{card.desc}</p>
-                  </div>
-                </div>
-              );
-            })}
+              <Button type="submit" variant="primary" block disabled={isSubmitting}>
+                {isSubmitting ? (
+                  <Loader2 size={20} className="animate-spin" />
+                ) : (
+                  'Continue'
+                )}
+              </Button>
+            </form>
           </section>
         </m.main>
 
-        {/* Minimal Apple Footer */}
-        <footer className="ios-login-footer">
-          <div className="ios-login-links">
-            <button type="button" className="ios-login-link-btn" onClick={() => setInfoModal('terms')}>
+        {/* Minimal Footer */}
+        <footer className="mn-login-footer">
+          <p className="mn-login-copy">
+            Under Shaik Rafeeq Sahab · Maintained by Tafeem · &copy; {currentYear} AIMIM Bandlaguda Jagir
+          </p>
+          <div className="mn-login-links">
+            <button type="button" className="mn-login-link-btn" onClick={() => setInfoModal('terms')}>
               Terms
             </button>
-            <button type="button" className="ios-login-link-btn" onClick={() => setInfoModal('privacy')}>
+            <button type="button" className="mn-login-link-btn" onClick={() => setInfoModal('privacy')}>
               Privacy
             </button>
-            <button type="button" className="ios-login-link-btn" onClick={() => setInfoModal('support')}>
+            <button type="button" className="mn-login-link-btn" onClick={() => setInfoModal('support')}>
               Support
             </button>
           </div>
-          <p className="ios-login-copy">
-            Under Shaik Rafeeq Sahab · Maintained by Tafeem · &copy; {currentYear} AIMIM Bandlaguda Jagir
-          </p>
         </footer>
       </div>
 
-      {/* Info / Contact iOS Bottom Sheet */}
+      {/* Info / Contact Bottom Sheet */}
       <BottomSheet
         open={!!infoModal}
         onClose={() => setInfoModal(null)}
@@ -351,7 +378,7 @@ export default function Home() {
               <button
                 type="button"
                 onClick={() => setInfoModal('support')}
-                style={{ color: 'var(--accent)', fontWeight: 600 }}
+                style={{ color: 'var(--accent-periwinkle)', fontWeight: 500 }}
               >
                 Contact support
               </button>

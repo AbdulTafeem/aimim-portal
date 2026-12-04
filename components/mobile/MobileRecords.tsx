@@ -14,7 +14,7 @@ import {
   Card,
 } from '../UIComponents';
 import { listItemVariants } from '../../lib/motion';
-import { StatusPill } from './MobileShared';
+import { Avatar, StatusPill } from './MobileShared';
 
 interface MobileRecordsProps {
   filteredData: RecordItem[];
@@ -64,6 +64,8 @@ const MobileRecordRowItem = React.memo(
         onMarkSent={onMarkSent}
       >
         <div className="ios-rec-row">
+          <Avatar name={item.name} size={36} />
+
           <div className="ios-rec-row__main">
             <div className="ios-rec-row__name">{item.name}</div>
             <div className="ios-rec-row__sub">{subParts.join(' · ')}</div>
@@ -191,7 +193,7 @@ function MobileRecordsComponent({
             gap: 8,
           }}
         >
-          <SearchX size={28} style={{ color: 'var(--ink-secondary)' }} />
+          <SearchX size={28} style={{ color: 'var(--ink-tertiary)' }} />
           <h3>No matching records</h3>
           <p className="caption">Try clearing your search or status filter.</p>
         </Card>

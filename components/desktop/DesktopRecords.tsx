@@ -12,8 +12,11 @@ import {
   ArrowUpDown,
   SearchX,
   Loader2,
+  MessageCircle,
+  Check,
+  RotateCcw,
 } from 'lucide-react';
-import { RecordItem, normalizeStatus, formatRef } from '../../lib/utils';
+import { RecordItem, normalizeStatus, formatRef, cleanPhoneNumber } from '../../lib/utils';
 import { DkStatusPill, DkMemberBadge } from './DesktopShared';
 import {
   Badge,
@@ -52,7 +55,7 @@ const DkSortTh = React.memo(
           size={13}
           style={{
             opacity: currentSort === field ? 1 : 0.35,
-            color: currentSort === field ? 'var(--accent)' : 'inherit',
+            color: currentSort === field ? 'var(--accent-periwinkle)' : 'inherit',
           }}
         />
       </span>
@@ -69,6 +72,8 @@ const DesktopRecordRow = React.memo(
     isWriting,
     onSelect,
     onToggleCheck,
+    onWhatsApp,
+    onMarkSent,
   }: {
     item: RecordItem;
     isSelected: boolean;
@@ -76,67 +81,115 @@ const DesktopRecordRow = React.memo(
     isWriting: boolean;
     onSelect: (item: RecordItem) => void;
     onToggleCheck: (id: string, checked: boolean) => void;
-  }) => (
-    <tr
-      className={isSelected || isChecked ? 'is-selected' : ''}
-      onClick={() => onSelect(item)}
-    >
-      <td onClick={(e) => e.stopPropagation()} style={{ textAlign: 'center', width: 44 }}>
-        <input
-          type="checkbox"
-          style={{ width: 16, height: 16, cursor: 'pointer', accentColor: 'var(--accent)' }}
-          checked={isChecked}
-          onChange={(e) => onToggleCheck(item.id, e.target.checked)}
-          aria-label={`Select ${item.name}`}
-        />
-      </td>
-      <td style={{ fontWeight: 600 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span>{item.name}</span>
-          {item.isDuplicate && <Badge tone="pending">Dup</Badge>}
-          {item.doNotContact && <Badge tone="rejected">DNC</Badge>}
-        </div>
-      </td>
-      <td>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span className="tabular-nums">{formatRef(item.refId)}</span>
-          <span className="fine-print tabular-nums">{item.appliedDate}</span>
-        </div>
-      </td>
-      <td>{item.locality}</td>
-      <td>
-        <DkStatusPill status={item.status} />
-      </td>
-      <td>
-        {isWriting ? (
-          <Loader2 size={16} className="animate-spin" style={{ color: 'var(--ink-secondary)' }} />
-        ) : item.dmSent ? (
-          <span
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 4,
-              color: 'var(--status-ok)',
-              fontWeight: 600,
-            }}
-          >
-            <CheckCircle2 size={14} /> Sent
-          </span>
-        ) : (
-          <span style={{ color: 'var(--ink-secondary)' }}>Not sent</span>
-        )}
-      </td>
-      <td className="tabular-nums">
-        {item.phone !== '—' ? `•••• ••• ${item.phone.slice(-4)}` : '—'}
-      </td>
-      <td>
-        <DkMemberBadge name={item.worker} />
-      </td>
-      <td style={{ textAlign: 'right', color: 'var(--ink-tertiary)' }}>
-        <ChevronRight size={16} />
-      </td>
-    </tr>
-  ),
+    onWhatsApp: (item: RecordItem, e?: React.MouseEvent) => void;
+    onMarkSent: (item: RecordItem, markState: boolean) => Promise<void>;
+  }) => {
+    const canContact = cleanPhoneNumber(item.phone).isValid && !item.doNotContact;
+
+    return (
+      <tr
+        className={`group ${isSelected || isChecked ? 'is-selected' : ''}`}
+        onClick={() => onSelect(item)}
+      >
+        <td onClick={(e) => e.stopPropagation()} style={{ textAlign: 'center', width: 44 }}>
+          <input
+            type="checkbox"
+            style={{ width: 16, height: 16, cursor: 'pointer', accentColor: 'var(--accent)' }}
+            checked={isChecked}
+            onChange={(e) => onToggleCheck(item.id, e.target.checked)}
+            aria-label={`Select ${item.name}`}
+          />
+        </td>
+        <td style={{ fontWeight: 480 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span>{item.name}</span>
+            {item.isDuplicate && <Badge tone="pending">Dup</Badge>}
+            {item.doNotContact && <Badge tone="rejected">DNC</Badge>}
+          </div>
+        </td>
+        <td>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <span className="tabular-nums">{formatRef(item.refId)}</span>
+            <span className="fine-print tabular-nums">{item.appliedDate}</span>
+          </div>
+        </td>
+        <td>{item.locality}</td>
+        <td>
+          <DkStatusPill status={item.status} />
+        </td>
+        <td>
+          {isWriting ? (
+            <Loader2 size={16} className="animate-spin" style={{ color: 'var(--ink-secondary)' }} />
+          ) : item.dmSent ? (
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                color: 'var(--status-ok)',
+                fontWeight: 460,
+              }}
+            >
+              <CheckCircle2 size={14} /> Sent
+            </span>
+          ) : (
+            <span style={{ color: 'var(--ink-tertiary)' }}>Not sent</span>
+          )}
+        </td>
+        <td className="tabular-nums" style={{ color: 'var(--ink-secondary)' }}>
+          {item.phone !== '—' ? `•••• ••• ${item.phone.slice(-4)}` : '—'}
+        </td>
+        <td>
+          <DkMemberBadge name={item.worker} />
+        </td>
+        <td
+          onClick={(e) => e.stopPropagation()}
+          style={{ textAlign: 'right', whiteSpace: 'nowrap', width: 112 }}
+        >
+          <div className="inline-flex items-center justify-end gap-1">
+            <div className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity inline-flex items-center gap-1">
+              <button
+                type="button"
+                className="dk-icon-btn"
+                style={{ width: 32, height: 32 }}
+                disabled={!canContact}
+                onClick={(e) => onWhatsApp(item, e)}
+                title={canContact ? 'Send WhatsApp' : 'Cannot contact'}
+                aria-label={`Send WhatsApp to ${item.name}`}
+              >
+                <MessageCircle size={14} />
+              </button>
+              <button
+                type="button"
+                className="dk-icon-btn"
+                style={{ width: 32, height: 32 }}
+                disabled={isWriting}
+                onClick={() => onMarkSent(item, !item.dmSent)}
+                title={item.dmSent ? 'Undo DM sent' : 'Mark DM sent'}
+                aria-label={item.dmSent ? `Undo sent for ${item.name}` : `Mark sent for ${item.name}`}
+              >
+                {item.dmSent ? <RotateCcw size={14} /> : <Check size={14} />}
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => onSelect(item)}
+              aria-label={`Open ${item.name}`}
+              style={{
+                width: 28,
+                height: 32,
+                display: 'inline-grid',
+                placeItems: 'center',
+                color: 'var(--ink-tertiary)',
+              }}
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        </td>
+      </tr>
+    );
+  },
   (prev, next) =>
     prev.item.id === next.item.id &&
     prev.item.name === next.item.name &&
@@ -153,7 +206,9 @@ const DesktopRecordRow = React.memo(
     prev.isChecked === next.isChecked &&
     prev.isWriting === next.isWriting &&
     prev.onSelect === next.onSelect &&
-    prev.onToggleCheck === next.onToggleCheck
+    prev.onToggleCheck === next.onToggleCheck &&
+    prev.onWhatsApp === next.onWhatsApp &&
+    prev.onMarkSent === next.onMarkSent
 );
 DesktopRecordRow.displayName = 'DesktopRecordRow';
 
@@ -187,6 +242,8 @@ interface DesktopRecordsProps {
   selectedRows: Set<string>;
   setSelectedRows: React.Dispatch<React.SetStateAction<Set<string>>>;
   isWritingDmId: string | null;
+  onWhatsApp: (item: RecordItem, e?: React.MouseEvent) => void;
+  onMarkSent: (item: RecordItem, markState: boolean) => Promise<void>;
   onExportCSV: () => void;
   onCopyNumbers: () => void;
   onExportSelectedCSV: () => void;
@@ -223,6 +280,8 @@ function DesktopRecordsComponent({
   selectedRows,
   setSelectedRows,
   isWritingDmId,
+  onWhatsApp,
+  onMarkSent,
   onExportCSV,
   onCopyNumbers,
   onExportSelectedCSV,
@@ -267,18 +326,17 @@ function DesktopRecordsComponent({
     height: 40,
     padding: '0 34px 0 14px',
     borderRadius: 'var(--r-pill)',
-    border: '1px solid var(--hairline)',
-    backgroundColor: 'var(--bg-page)',
+    backgroundColor: 'var(--bg-elevated)',
     color: 'var(--ink-primary)',
-    fontSize: 14,
-    fontWeight: 600,
+    fontSize: 13,
+    fontWeight: 460,
     appearance: 'none',
     WebkitAppearance: 'none',
     cursor: 'pointer',
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div className="dk-page-header dk-flex-between" style={{ marginBottom: 0 }}>
         <div>
           <h1>Records</h1>
@@ -287,56 +345,11 @@ function DesktopRecordsComponent({
           </p>
         </div>
         <Button type="button" variant="secondary" onClick={onExportCSV}>
-          <Download size={18} /> Export CSV
+          <Download size={16} /> Export CSV
         </Button>
       </div>
 
-      {/* Bulk Selection Bar */}
-      {selectedRows.size > 0 && (
-        <Card
-          style={{
-            backgroundColor: 'var(--accent-soft)',
-            borderColor: 'var(--accent)',
-            display: 'flex',
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 12,
-            padding: 16,
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              fontWeight: 600,
-              color: 'var(--accent)',
-            }}
-          >
-            <CheckCircle2 size={18} />
-            <span className="tabular-nums">{selectedRows.size} records selected</span>
-          </div>
-          <div className="dk-btn-group">
-            <Button type="button" variant="primary" onClick={onCopyNumbers}>
-              <Phone size={16} /> Copy Numbers
-            </Button>
-            <Button type="button" variant="secondary" onClick={onExportSelectedCSV}>
-              <Download size={16} /> Export Selected
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setSelectedRows(new Set())}
-            >
-              Clear
-            </Button>
-          </div>
-        </Card>
-      )}
-
-      {/* Search & Filters Card */}
+      {/* Filter Chips & Search Toolbar */}
       <Card style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 16 }}>
         <div
           style={{
@@ -394,7 +407,7 @@ function DesktopRecordsComponent({
                 right: 12,
                 top: '50%',
                 transform: 'translateY(-50%)',
-                color: 'var(--ink-secondary)',
+                color: 'var(--ink-tertiary)',
                 pointerEvents: 'none',
               }}
             />
@@ -421,7 +434,7 @@ function DesktopRecordsComponent({
                 right: 12,
                 top: '50%',
                 transform: 'translateY(-50%)',
-                color: 'var(--ink-secondary)',
+                color: 'var(--ink-tertiary)',
                 pointerEvents: 'none',
               }}
             />
@@ -448,7 +461,7 @@ function DesktopRecordsComponent({
                 right: 12,
                 top: '50%',
                 transform: 'translateY(-50%)',
-                color: 'var(--ink-secondary)',
+                color: 'var(--ink-tertiary)',
                 pointerEvents: 'none',
               }}
             />
@@ -488,7 +501,7 @@ function DesktopRecordsComponent({
                   right: 12,
                   top: '50%',
                   transform: 'translateY(-50%)',
-                  color: 'var(--ink-secondary)',
+                  color: 'var(--ink-tertiary)',
                   pointerEvents: 'none',
                 }}
               />
@@ -509,7 +522,7 @@ function DesktopRecordsComponent({
         </div>
       </Card>
 
-      {/* Virtualized Apple Table */}
+      {/* Dense Virtualized Table */}
       {filteredData.length === 0 && !loading ? (
         <Card
           style={{
@@ -521,7 +534,7 @@ function DesktopRecordsComponent({
             gap: 12,
           }}
         >
-          <SearchX size={32} style={{ color: 'var(--ink-secondary)' }} />
+          <SearchX size={32} style={{ color: 'var(--ink-tertiary)' }} />
           <h3>No records found</h3>
           <p className="caption">Adjust your search or clear filters to see more results.</p>
           <Button type="button" variant="secondary" onClick={onResetFilters}>
@@ -563,7 +576,7 @@ function DesktopRecordsComponent({
                 <DkSortTh field="worker" currentSort={sortField} currentOrder={sortOrder} onSort={onSort}>
                   Member
                 </DkSortTh>
-                <th style={{ width: 36 }}></th>
+                <th style={{ width: 112 }}></th>
               </tr>
             </thead>
             <tbody>
@@ -583,6 +596,8 @@ function DesktopRecordsComponent({
                     isWriting={isWritingDmId === item.id}
                     onSelect={onSelectRecord}
                     onToggleCheck={handleToggleCheck}
+                    onWhatsApp={onWhatsApp}
+                    onMarkSent={onMarkSent}
                   />
                 );
               })}
@@ -593,6 +608,71 @@ function DesktopRecordsComponent({
               )}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* Floating Bulk Action Bar */}
+      {selectedRows.size > 0 && (
+        <div
+          role="region"
+          aria-label="Bulk actions"
+          style={{
+            position: 'fixed',
+            bottom: 24,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 1200,
+            backgroundColor: 'var(--bg-elevated)',
+            borderRadius: 'var(--r-pill)',
+            boxShadow: 'var(--shadow-float)',
+            padding: '8px 12px 8px 20px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            maxWidth: 'calc(100vw - 32px)',
+          }}
+        >
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              fontSize: 14,
+              fontWeight: 480,
+              color: 'var(--accent-periwinkle)',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <CheckCircle2 size={16} />
+            <span className="tabular-nums">{selectedRows.size} selected</span>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <Button
+              type="button"
+              variant="primary"
+              style={{ minHeight: 36, padding: '6px 16px', fontSize: 13 }}
+              onClick={onCopyNumbers}
+            >
+              <Phone size={14} /> Copy Numbers
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              style={{ minHeight: 36, padding: '6px 16px', fontSize: 13 }}
+              onClick={onExportSelectedCSV}
+            >
+              <Download size={14} /> Export CSV
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              style={{ minHeight: 36, padding: '6px 12px', fontSize: 13 }}
+              onClick={() => setSelectedRows(new Set())}
+            >
+              Clear
+            </Button>
+          </div>
         </div>
       )}
     </div>

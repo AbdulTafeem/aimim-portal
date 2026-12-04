@@ -1,4 +1,4 @@
-/* styles/base.css */
+/* styles/base.css — Mercury Night Typography & Base Rules */
 
 *,
 *::before,
@@ -20,41 +20,43 @@ body {
   background-color: var(--bg-page);
   color: var(--ink-primary);
   font-family: var(--font-sans);
-  font-feature-settings: "ss03";
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 400;
-  line-height: 1.47;
-  letter-spacing: -0.374px;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
   touch-action: manipulation;
 }
 
-/* Apple Typography Hierarchy (Weights 300 / 400 / 600 / 700 only) */
+/* Light Precision Typography Hierarchy (No Heavy Bold) */
 h1, h2, h3, h4 {
   margin: 0;
   color: var(--ink-primary);
-  font-weight: 600;
+  font-weight: 450;
   text-wrap: balance;
 }
 
 h1 {
-  font-size: 34px;
+  font-size: 32px;
+  font-weight: 440;
   line-height: 1.15;
-  letter-spacing: -0.374px;
+  letter-spacing: -0.025em;
 }
 
 h2 {
-  font-size: 21px;
-  line-height: 1.24;
-  letter-spacing: -0.224px;
+  font-size: 20px;
+  font-weight: 460;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
 }
 
 h3 {
-  font-size: 17px;
-  line-height: 1.29;
-  letter-spacing: -0.374px;
+  font-size: 16px;
+  font-weight: 480;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
 }
 
 p {
@@ -63,7 +65,7 @@ p {
 }
 
 a {
-  color: var(--accent);
+  color: var(--accent-periwinkle);
   text-decoration: none;
 }
 
@@ -73,7 +75,7 @@ select,
 textarea {
   font: inherit;
   color: inherit;
-  font-size: 17px; /* >= 16px prevents iOS Safari auto-zoom on focus */
+  font-size: 16px; /* >= 16px prevents iOS Safari auto-zoom */
   touch-action: manipulation;
 }
 
@@ -88,27 +90,51 @@ button {
   outline-offset: 2px;
 }
 
-/* Tabular Numerals for Counts, Stats & IDs */
+/* Tabular Numerals & Hero Display Numbers */
 .num,
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
+.hero-number {
+  font-size: 60px;
+  font-weight: 350;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-primary);
+}
+
+@media (min-width: 768px) {
+  .hero-number {
+    font-size: 76px;
+  }
+}
+
+.eyebrow {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-tertiary);
+}
+
 .caption {
   font-size: 14px;
-  line-height: 1.43;
-  letter-spacing: -0.224px;
+  font-weight: 400;
+  line-height: 1.45;
   color: var(--ink-secondary);
 }
 
 .fine-print {
   font-size: 12px;
-  line-height: 1.2;
-  letter-spacing: 0;
-  color: var(--ink-secondary);
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--ink-tertiary);
 }
 
-/* Frosted Chrome Utility (Header & Tab Bar Only) */
+/* Frosted Chrome Utility (Header & Floating Dock Only — Max 2 Blur Layers) */
 .ios-frosted {
   background: var(--bg-chrome-fallback);
 }
@@ -116,12 +142,12 @@ button {
 @supports ((backdrop-filter: blur(20px)) or (-webkit-backdrop-filter: blur(20px))) {
   .ios-frosted {
     background: var(--bg-chrome);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(160%) blur(20px);
+    backdrop-filter: saturate(160%) blur(20px);
   }
 }
 
-/* Lite Mode for Low-End Devices (disables blur & decorative animations) */
+/* Lite Mode & Reduced Motion */
 html.lite-mode .ios-frosted {
   background: var(--bg-chrome-fallback) !important;
   -webkit-backdrop-filter: none !important;
@@ -135,7 +161,6 @@ html.lite-mode *::after {
   transition-duration: 80ms !important;
 }
 
-/* Reduced Motion Accessibility */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -147,7 +172,7 @@ html.lite-mode *::after {
   }
 }
 
-/* App Root Container */
+/* App Root */
 .app {
   position: relative;
   width: 100%;
@@ -161,23 +186,23 @@ html.lite-mode *::after {
 
 /* Spin Utility */
 .animate-spin {
-  animation: ios-spin 0.9s linear infinite;
+  animation: mercury-spin 0.9s linear infinite;
 }
 
-@keyframes ios-spin {
+@keyframes mercury-spin {
   to {
     transform: rotate(360deg);
   }
 }
 
-/* Scrollbars (Subtle Desktop) */
+/* Subtle Scrollbars */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--hairline);
+  background: var(--bg-control);
   border-radius: 9999px;
 }
 

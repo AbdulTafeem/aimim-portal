@@ -1,58 +1,65 @@
 // components/AnimatedNumber.tsx
 'use client';
 
-import React, { useEffect, useRef } from 'react';
-import { useMotionValue, animate, useReducedMotion } from 'framer-motion';
+import React, { useEffect, useRef, useState } from 'react';
 
 interface AnimatedNumberProps {
   value: number;
+  duration?: number;
   format?: boolean;
+  suffix?: string;
 }
 
-export const AnimatedNumber = React.memo(({ value, format = false }: AnimatedNumberProps) => {
-  const spanRef = useRef<HTMLSpanElement>(null);
-  const motionVal = useMotionValue(0);
-  const prevValue = useRef<number>(0);
-  const prefersReducedMotion = useReducedMotion();
+export const AnimatedNumber = React.memo(function AnimatedNumber({
+  value,
+  duration = 280,
+  format = false,
+  suffix = '',
+}: AnimatedNumberProps) {
+  const [display, setDisplay] = useState(value);
+  const prevRef = useRef(value);
+  const isFirstMount = useRef(true);
 
   useEffect(() => {
-    const target = Number.isFinite(value) ? value : 0;
-    const formatNum = (n: number) => {
-      const rounded = Math.round(n);
-      return format ? rounded.toLocaleString('en-IN') : String(rounded);
-    };
+    const start = prevRef.current;
+    prevRef.current = value;
 
-    if (prefersReducedMotion || prevValue.current === target) {
-      motionVal.set(target);
-      prevValue.current = target;
-      if (spanRef.current) spanRef.current.textContent = formatNum(target);
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (isFirstMount.current || prefersReduced || start === value) {
+      isFirstMount.current = false;
+      setDisplay(value);
       return;
     }
 
-    const controls = animate(motionVal, target, {
-      duration: 0.65,
-      ease: [0.16, 1, 0.3, 1],
-      onUpdate: (latest) => {
-        if (spanRef.current) {
-          spanRef.current.textContent = formatNum(latest);
-        }
-      },
-      onComplete: () => {
-        prevValue.current = target;
-        if (spanRef.current) {
-          spanRef.current.textContent = formatNum(target);
-        }
-      },
-    });
+    const startTime = performance.now();
+    let rafId: number;
 
-    return () => controls.stop();
-  }, [value, format, motionVal, prefersReducedMotion]);
+    const tick = (now: number) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(1, elapsed / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const current = Math.round(start + (value - start) * eased);
+      setDisplay(current);
+
+      if (progress < 1) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [value, duration]);
+
+  const formatted = format ? display.toLocaleString('en-IN') : String(display);
 
   return (
-    <span ref={spanRef} className="tabular-nums">
-      {format ? value.toLocaleString('en-IN') : value}
+    <span className="tabular-nums">
+      {formatted}
+      {suffix}
     </span>
   );
 });
-
-AnimatedNumber.displayName = 'AnimatedNumber';

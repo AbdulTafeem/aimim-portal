@@ -1,9 +1,10 @@
-﻿const CACHE_NAME = 'aimim-portal-v2.0.0';
+﻿const CACHE_NAME = 'aimim-portal-v3.0.0';
 
 // Core assets to pre-cache on install
 const ASSETS_TO_CACHE = [
   '/images.jpg',
   '/manifest.json',
+  '/offline.html',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/apple-touch-icon.png'
@@ -62,7 +63,13 @@ self.addEventListener('fetch', (event) => {
         return response;
       })
       .catch(() => {
-        return caches.match(event.request);
+        return caches.match(event.request).then((cached) => {
+          if (cached) return cached;
+          if (event.request.mode === 'navigate') {
+            return caches.match('/offline.html');
+          }
+          return undefined;
+        });
       })
   );
 });

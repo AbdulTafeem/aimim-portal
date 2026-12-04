@@ -5,7 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { useReducedMotion } from 'framer-motion';
 
 export const Ring = React.memo(
-  ({ value, size = 72, stroke = 7 }: { value: number; size?: number; stroke?: number }) => {
+  ({ value, size = 72, stroke = 6 }: { value: number; size?: number; stroke?: number }) => {
     const prefersReducedMotion = useReducedMotion();
     const r = (size - stroke) / 2;
     const c = 2 * Math.PI * r;
@@ -55,7 +55,7 @@ export const Ring = React.memo(
 Ring.displayName = 'Ring';
 
 export const DkRing = React.memo(
-  ({ value, size = 140, stroke = 12 }: { value: number; size?: number; stroke?: number }) => {
+  ({ value, size = 136, stroke = 10 }: { value: number; size?: number; stroke?: number }) => {
     const prefersReducedMotion = useReducedMotion();
     const r = (size - stroke) / 2;
     const c = 2 * Math.PI * r;

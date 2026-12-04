@@ -12,16 +12,23 @@ module.exports = {
       fontFamily: {
         sans: ['var(--font-sans)'],
       },
+      fontWeight: {
+        display: '350',
+        heading: '450',
+        ui: '480',
+      },
       colors: {
         accent: {
           DEFAULT: 'var(--accent)',
           pressed: 'var(--accent-pressed)',
+          periwinkle: 'var(--accent-periwinkle)',
           soft: 'var(--accent-soft)',
         },
         canvas: {
           page: 'var(--bg-page)',
           card: 'var(--bg-card)',
           elevated: 'var(--bg-elevated)',
+          track: 'var(--bg-control)',
         },
         ink: {
           primary: 'var(--ink-primary)',
@@ -39,16 +46,13 @@ module.exports = {
       },
       borderRadius: {
         sm: '8px',
-        md: '11px',
-        lg: '18px',
-        sheet: '22px',
+        md: '12px',
+        lg: '16px',
+        sheet: '24px',
         pill: '9999px',
       },
-      spacing: {
-        '4.25': '17px',
-      },
       boxShadow: {
-        float: '0 8px 30px rgba(0, 0, 0, 0.12)',
+        float: 'var(--shadow-float)',
       },
     },
   },
