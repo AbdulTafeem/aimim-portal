@@ -50,12 +50,28 @@ const INIT_SCRIPT = `
 (function() {
   try {
     var root = document.documentElement;
-    var savedTheme = localStorage.getItem('aimim_theme');
-    if (savedTheme === 'light') {
-      root.classList.add('light');
-    } else {
-      root.classList.remove('light');
-      root.classList.add('dark');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+
+    function applyTheme() {
+      var saved = null;
+      try { saved = localStorage.getItem('aimim_theme'); } catch (e) {}
+      var useDark = saved === 'dark' ? true : saved === 'light' ? false : mq.matches;
+      if (useDark) {
+        root.classList.remove('light');
+        root.classList.add('dark');
+      } else {
+        root.classList.remove('dark');
+        root.classList.add('light');
+      }
+    }
+
+    applyTheme();
+
+    if (mq && mq.addEventListener) {
+      mq.addEventListener('change', function() {
+        try { localStorage.removeItem('aimim_theme'); } catch (e) {}
+        applyTheme();
+      });
     }
 
     var nav = navigator;
@@ -76,7 +92,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} dark`} suppressHydrationWarning>
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: INIT_SCRIPT }} />
       </head>
