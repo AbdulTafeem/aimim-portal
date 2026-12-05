@@ -1,4 +1,4 @@
-/* styles/mobile.css — Mercury Night Mobile Layout, Floating Dock & Virtual Cards */
+/* styles/mobile.css — OLED Black & Emerald Reserve Mobile Layout */
 
 @media (max-width: 767px) {
   .only-desktop,
@@ -6,7 +6,7 @@
     display: none !important;
   }
 
-  /* 1. TOP COLLAPSIBLE GREETING HEADER (Frosted Blur Layer #1) */
+  /* 1. LIGHTER TOP COLLAPSIBLE GREETING HEADER */
   .ios-m-header {
     position: fixed;
     top: 0;
@@ -17,7 +17,7 @@
     padding-left: calc(16px + var(--safe-left));
     padding-right: calc(16px + var(--safe-right));
     border-bottom: 1px solid transparent;
-    transition: border-color 150ms ease;
+    transition: border-color 160ms ease;
   }
 
   .ios-m-header.is-scrolled {
@@ -25,7 +25,7 @@
   }
 
   .ios-m-header__bar {
-    height: 48px;
+    height: 44px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -40,10 +40,11 @@
   }
 
   .ios-m-header__logo {
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
     border-radius: var(--r-pill);
     padding: 2px;
+    border: 1.5px solid var(--gold);
     background-color: var(--accent-soft);
     overflow: hidden;
     flex-shrink: 0;
@@ -61,7 +62,7 @@
     position: absolute;
     left: 50%;
     transform: translateX(-50%);
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 480;
     line-height: 1.25;
     color: var(--ink-primary);
@@ -75,23 +76,23 @@
   .ios-m-header__actions {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     z-index: 2;
     margin-right: -6px;
   }
 
-  /* 2. SCROLLABLE MAIN CONTENT & COLLAPSING HERO TITLE */
+  /* 2. SCROLLABLE MAIN CONTENT & COLLAPSING HERO TITLE (Generous Bottom Safe Area) */
   .ios-m-main {
     flex: 1;
     width: 100%;
-    padding-top: calc(48px + var(--safe-top));
-    padding-bottom: calc(84px + var(--safe-bottom));
+    padding-top: calc(46px + var(--safe-top));
+    padding-bottom: calc(96px + var(--safe-bottom));
     padding-left: var(--safe-left);
     padding-right: var(--safe-right);
   }
 
   .ios-m-large-title-wrap {
-    padding: 8px 16px 14px;
+    padding: 6px 16px 12px;
   }
 
   .ios-m-large-title-eyebrow {
@@ -104,7 +105,7 @@
   }
 
   .ios-m-large-title {
-    font-size: 30px;
+    font-size: 28px;
     font-weight: 430;
     line-height: 1.15;
     letter-spacing: -0.025em;
@@ -113,8 +114,8 @@
   }
 
   .ios-m-large-sub {
-    font-size: 14px;
-    line-height: 1.45;
+    font-size: 13px;
+    line-height: 1.4;
     color: var(--ink-secondary);
     margin-top: 2px;
   }
@@ -129,7 +130,7 @@
   /* 3. PULL TO REFRESH PILL */
   .ios-m-ptr {
     position: fixed;
-    top: calc(56px + var(--safe-top));
+    top: calc(52px + var(--safe-top));
     left: 50%;
     z-index: 95;
     pointer-events: none;
@@ -139,20 +140,21 @@
     padding: 8px 16px;
     border-radius: var(--r-pill);
     background-color: var(--bg-elevated);
+    border: 1px solid var(--hairline);
     box-shadow: var(--shadow-float);
     font-size: 13px;
     font-weight: 480;
     color: var(--ink-primary);
   }
 
-  /* 4. FLOATING BOTTOM DOCK WITH 5 TABS (Frosted Blur Layer #2) */
+  /* 4. SLIMMER FLOATING BOTTOM DOCK WITH 5 TABS & MINT ACTIVE STATE */
   .mn-dock-wrap {
     position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
     z-index: 120;
-    padding: 0 calc(12px + var(--safe-left)) calc(10px + var(--safe-bottom)) calc(12px + var(--safe-right));
+    padding: 0 calc(12px + var(--safe-left)) calc(8px + var(--safe-bottom)) calc(12px + var(--safe-right));
     pointer-events: none;
     display: flex;
     justify-content: center;
@@ -161,11 +163,12 @@
   .mn-dock {
     pointer-events: auto;
     width: 100%;
-    max-width: 420px;
-    height: 60px;
-    padding: 5px;
+    max-width: 400px;
+    height: 54px;
+    padding: 4px;
     border-radius: var(--r-pill);
     background: var(--bg-dock-fallback);
+    border: 1px solid var(--hairline);
     box-shadow: var(--shadow-float);
     display: flex;
     align-items: stretch;
@@ -189,7 +192,7 @@
   .mn-dock__item {
     flex: 1;
     min-width: 44px;
-    min-height: 48px;
+    min-height: 44px;
     border-radius: var(--r-pill);
     display: flex;
     flex-direction: column;
@@ -198,7 +201,7 @@
     gap: 2px;
     color: var(--tab-inactive);
     position: relative;
-    transition: color 150ms ease, transform 150ms var(--ease-out-expo);
+    transition: color 160ms ease, transform 160ms var(--ease-out-expo);
   }
 
   .mn-dock__item:active {
@@ -206,7 +209,7 @@
   }
 
   .mn-dock__item[aria-current="page"] {
-    color: var(--ink-primary);
+    color: var(--accent-periwinkle);
   }
 
   .mn-dock__pill {
@@ -220,8 +223,8 @@
   .mn-dock__icon-wrap {
     position: relative;
     z-index: 1;
-    width: 24px;
-    height: 22px;
+    width: 22px;
+    height: 20px;
     display: grid;
     place-items: center;
   }
@@ -234,15 +237,15 @@
     position: absolute;
     top: -3px;
     right: -11px;
-    min-width: 16px;
-    height: 16px;
+    min-width: 15px;
+    height: 15px;
     padding: 0 4px;
     border-radius: var(--r-pill);
     background-color: var(--accent);
     color: var(--ink-on-accent);
     font-size: 10px;
     font-weight: 500;
-    line-height: 16px;
+    line-height: 15px;
     text-align: center;
     font-variant-numeric: tabular-nums;
   }
@@ -261,6 +264,7 @@
     overflow: hidden;
     background-color: var(--bg-card);
     border-radius: var(--r-lg);
+    border: 1px solid var(--gold-hairline);
     padding: 20px;
     display: flex;
     flex-direction: column;
@@ -286,19 +290,20 @@
   .mn-m-kpi-3 {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
+    gap: 8px;
   }
 
   .mn-m-kpi {
     background-color: var(--bg-card);
+    border: 1px solid var(--hairline);
     border-radius: var(--r-md);
-    padding: 14px 12px;
+    padding: 12px 10px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 4px;
     text-align: left;
     min-height: 44px;
-    transition: background-color 150ms ease, transform 150ms var(--ease-out-expo);
+    transition: background-color 160ms ease, transform 160ms var(--ease-out-expo);
   }
 
   .mn-m-kpi:active {
@@ -309,10 +314,10 @@
   .mn-m-kpi__top {
     display: flex;
     align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    font-weight: 450;
-    color: var(--ink-secondary);
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 460;
+    color: var(--ink-tertiary);
   }
 
   .mn-m-kpi__dot {
@@ -323,9 +328,9 @@
   }
 
   .mn-m-kpi__val {
-    font-size: 26px;
+    font-size: 22px;
     font-weight: 380;
-    line-height: 1.1;
+    line-height: 1.12;
     letter-spacing: -0.02em;
     color: var(--ink-primary);
     font-variant-numeric: tabular-nums;
@@ -339,6 +344,7 @@
 
   .mn-m-roll-card {
     background-color: var(--bg-card);
+    border: 1px solid var(--hairline);
     border-radius: var(--r-md);
     padding: 14px;
     display: flex;
@@ -347,7 +353,7 @@
     gap: 10px;
     text-align: left;
     min-height: 88px;
-    transition: background-color 150ms ease, transform 150ms var(--ease-out-expo);
+    transition: background-color 160ms ease, transform 160ms var(--ease-out-expo);
   }
 
   .mn-m-roll-card:active {
@@ -363,7 +369,7 @@
     scroll-snap-type: x mandatory;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
-    padding: 2px 0;
+    padding: 2px 0 8px;
   }
 
   .mn-m-wards-snap::-webkit-scrollbar {
@@ -371,9 +377,10 @@
   }
 
   .mn-m-ward-card {
-    flex: 0 0 164px;
+    flex: 0 0 156px;
     scroll-snap-align: start;
     background-color: var(--bg-card);
+    border: 1px solid var(--hairline);
     border-radius: var(--r-md);
     padding: 14px;
     display: flex;
@@ -381,7 +388,7 @@
     gap: 8px;
     text-align: left;
     min-height: 44px;
-    transition: background-color 150ms ease, transform 150ms var(--ease-out-expo);
+    transition: background-color 160ms ease, transform 160ms var(--ease-out-expo);
   }
 
   .mn-m-ward-card:active {
@@ -411,7 +418,7 @@
     min-height: 44px;
     padding: 0 40px 0 16px;
     border-radius: var(--r-pill);
-    border: 0;
+    border: 1px solid var(--hairline);
     background-color: var(--bg-elevated);
     color: var(--ink-primary);
     font-size: 16px;
@@ -421,6 +428,7 @@
 
   .ios-select:focus {
     outline: none;
+    border-color: var(--accent-periwinkle);
     box-shadow: 0 0 0 2px var(--accent-focus);
   }
 
@@ -433,10 +441,10 @@
     pointer-events: none;
   }
 
-  /* 6. MOBILE RECORDS STICKY TOOLBAR, GROUPED ROWS & LEFT SWIPE */
+  /* 6. MOBILE RECORDS STICKY TOOLBAR, SCROLLABLE CHIP FADE & CLEAN TWO-LINE ROWS */
   .ios-m-records-sticky {
     position: sticky;
-    top: calc(48px + var(--safe-top));
+    top: calc(44px + var(--safe-top));
     z-index: 40;
     background-color: var(--bg-page);
     padding: 8px 0;
@@ -446,6 +454,57 @@
     gap: 8px;
   }
 
+  .ios-chip-scroll-wrap {
+    position: relative;
+    width: 100%;
+  }
+
+  .ios-chip-scroll-wrap::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 24px;
+    background: linear-gradient(to right, transparent, var(--bg-page));
+    pointer-events: none;
+  }
+
+  .ios-chip-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding: 2px 24px 2px 0;
+  }
+
+  .ios-chip-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ios-chip {
+    flex: 0 0 auto;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: var(--r-pill);
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--hairline);
+    color: var(--ink-secondary);
+    font-size: 13px;
+    font-weight: 460;
+    white-space: nowrap;
+    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+  }
+
+  .ios-chip[aria-pressed="true"] {
+    background-color: var(--accent-soft);
+    border-color: rgba(95, 211, 165, 0.28);
+    color: var(--accent-periwinkle);
+    font-weight: 500;
+  }
+
   .ios-filter-dot {
     position: absolute;
     top: 8px;
@@ -453,7 +512,7 @@
     width: 8px;
     height: 8px;
     border-radius: var(--r-pill);
-    background-color: var(--accent);
+    background-color: var(--accent-periwinkle);
   }
 
   .ios-grouped-item + .ios-grouped-item {
@@ -517,51 +576,63 @@
     align-items: center;
     gap: 12px;
     min-height: 68px;
-    padding: 12px 16px;
+    padding: 12px 14px;
   }
 
   .ios-rec-row__main {
     flex: 1;
     min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .ios-rec-row__line1 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
   }
 
   .ios-rec-row__name {
     font-size: 15px;
     font-weight: 480;
-    line-height: 1.35;
+    line-height: 1.3;
     color: var(--ink-primary);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    min-width: 0;
+  }
+
+  .ios-rec-row__line2 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
   }
 
   .ios-rec-row__sub {
     font-size: 13px;
-    line-height: 1.4;
+    line-height: 1.35;
     color: var(--ink-secondary);
-    margin-top: 2px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-
-  .ios-rec-row__end {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 4px;
-    flex-shrink: 0;
+    min-width: 0;
   }
 
   .ios-rec-row__sent {
     font-size: 11px;
     font-weight: 480;
     color: var(--status-ok);
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
-  /* 7. MOBILE PENDING DMs QUEUE */
+  /* 7. MOBILE PENDING DMs QUEUE (Single-Row Side-by-Side Buttons >= 44px) */
   .ios-dm-row {
-    padding: 16px;
+    padding: 14px 16px;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -616,8 +687,21 @@
 
   .ios-dm-row__actions {
     display: flex;
-    flex-direction: column;
+    align-items: center;
     gap: 8px;
+  }
+
+  .ios-dm-row__wa {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 16px;
+  }
+
+  .ios-dm-row__mark {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 0 16px;
   }
 
   .ios-dm-empty {

@@ -22,7 +22,7 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
       style={{
         backgroundColor: 'var(--bg-page)',
         borderTop: '1px solid var(--divider)',
-        padding: '32px 32px calc(32px + var(--safe-bottom))',
+        padding: '18px 32px calc(18px + var(--safe-bottom))',
         marginTop: 'auto',
       }}
     >
@@ -31,189 +31,88 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
           maxWidth: 1440,
           margin: '0 auto',
           display: 'flex',
-          flexDirection: 'column',
-          gap: 24,
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 16,
         }}
       >
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'space-between',
-            alignItems: 'flex-start',
-            gap: 24,
-          }}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <img
+            src="/images.jpg"
+            alt="AIMIM"
+            width={22}
+            height={22}
+            style={{
+              width: 22,
+              height: 22,
+              borderRadius: 'var(--r-pill)',
+              border: '1px solid var(--gold)',
+              objectFit: 'cover',
+              display: 'block',
+            }}
+          />
+          <span className="fine-print" style={{ color: 'var(--ink-secondary)' }}>
+            AIMIM Bandlaguda Jagir · DEV 121
+          </span>
+          <span className="fine-print">
+            · Under Shaik Rafeeq Sahab · Maintained by Tafeem · &copy; {new Date().getFullYear()}
+          </span>
+        </div>
+
+        <nav
+          aria-label="Footer links"
+          style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap' }}
         >
-          {/* Brand Summary */}
-          <div style={{ maxWidth: 380 }}>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                marginBottom: 10,
+          {[
+            { label: 'Overview', tab: 'Overview' },
+            { label: 'Records', tab: 'Records' },
+            { label: 'Pending DMs', tab: 'Pending DMs' },
+            { label: 'Analytics', tab: 'Analytics' },
+          ].map((item) => (
+            <button
+              key={item.tab}
+              type="button"
+              onClick={() => handleNav(item.tab)}
+              className="fine-print"
+              style={{ color: 'var(--ink-tertiary)', transition: 'color 150ms ease' }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.color = 'var(--ink-primary)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.color = 'var(--ink-tertiary)';
               }}
             >
-              <div
-                style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: 'var(--r-pill)',
-                  padding: 2,
-                  backgroundColor: 'var(--accent-soft)',
-                  overflow: 'hidden',
-                  flexShrink: 0,
-                }}
-              >
-                <img
-                  src="/images.jpg"
-                  alt="AIMIM"
-                  width={24}
-                  height={24}
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    borderRadius: 'var(--r-pill)',
-                    objectFit: 'cover',
-                    display: 'block',
-                  }}
-                />
-              </div>
-              <span
-                style={{
-                  fontSize: 14,
-                  fontWeight: 480,
-                  color: 'var(--ink-primary)',
-                }}
-              >
-                AIMIM Bandlaguda Jagir
-              </span>
-            </div>
-            <p className="fine-print" style={{ lineHeight: 1.55 }}>
-              Voter ID Team Portal · DEV 121. Under Shaik Rafeeq Sahab. Led by Mohtashim Sahab.
-            </p>
-          </div>
+              {item.label}
+            </button>
+          ))}
 
-          {/* Navigation & Legal Links */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 40 }}>
-            <nav aria-label="Footer Navigation">
-              <div className="eyebrow" style={{ marginBottom: 10 }}>
-                Directory
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                {[
-                  { label: 'Overview', tab: 'Overview' },
-                  { label: 'Records', tab: 'Records' },
-                  { label: 'Pending DMs', tab: 'Pending DMs' },
-                  { label: 'Analytics', tab: 'Analytics' },
-                  { label: 'Kismatpur Votes', tab: 'KISMATPUR VOTES' },
-                  { label: 'Draft List 2026', tab: 'DRAFT LIST 2026' },
-                ].map((item) => (
-                  <button
-                    key={item.tab}
-                    type="button"
-                    onClick={() => handleNav(item.tab)}
-                    className="fine-print"
-                    style={{
-                      textAlign: 'left',
-                      color: 'var(--ink-secondary)',
-                      padding: '4px 0',
-                      transition: 'color 150ms ease',
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.color = 'var(--ink-primary)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.color = 'var(--ink-secondary)';
-                    }}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </nav>
+          <span style={{ color: 'var(--divider)' }} aria-hidden="true">
+            |
+          </span>
 
-            <nav aria-label="Support and Legal">
-              <div className="eyebrow" style={{ marginBottom: 10 }}>
-                Support &amp; Legal
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <button
-                  type="button"
-                  onClick={() => onOpenInfo?.('support')}
-                  className="fine-print"
-                  style={{
-                    textAlign: 'left',
-                    color: 'var(--ink-secondary)',
-                    padding: '4px 0',
-                    transition: 'color 150ms ease',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.color = 'var(--ink-primary)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.color = 'var(--ink-secondary)';
-                  }}
-                >
-                  Support
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenInfo?.('privacy')}
-                  className="fine-print"
-                  style={{
-                    textAlign: 'left',
-                    color: 'var(--ink-secondary)',
-                    padding: '4px 0',
-                    transition: 'color 150ms ease',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.color = 'var(--ink-primary)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.color = 'var(--ink-secondary)';
-                  }}
-                >
-                  Privacy Policy
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenInfo?.('terms')}
-                  className="fine-print"
-                  style={{
-                    textAlign: 'left',
-                    color: 'var(--ink-secondary)',
-                    padding: '4px 0',
-                    transition: 'color 150ms ease',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.color = 'var(--ink-primary)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.color = 'var(--ink-secondary)';
-                  }}
-                >
-                  Terms of Use
-                </button>
-              </div>
-            </nav>
-          </div>
-        </div>
-
-        <div
-          className="fine-print"
-          style={{
-            paddingTop: 16,
-            borderTop: '1px solid var(--divider)',
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'space-between',
-            gap: 8,
-          }}
-        >
-          <span>&copy; {new Date().getFullYear()} AIMIM Bandlaguda Jagir. All rights reserved.</span>
-          <span>Maintained by Tafeem</span>
-        </div>
+          {(['support', 'privacy', 'terms'] as const).map((type) => (
+            <button
+              key={type}
+              type="button"
+              onClick={() => onOpenInfo?.(type)}
+              className="fine-print"
+              style={{
+                color: 'var(--ink-tertiary)',
+                textTransform: 'capitalize',
+                transition: 'color 150ms ease',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.color = 'var(--accent-periwinkle)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.color = 'var(--ink-tertiary)';
+              }}
+            >
+              {type}
+            </button>
+          ))}
+        </nav>
       </div>
     </footer>
   );

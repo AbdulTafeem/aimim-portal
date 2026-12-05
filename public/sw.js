@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'aimim-portal-v3.0.0';
+﻿const CACHE_NAME = 'aimim-portal-v3.1.0';
 
 // Core assets to pre-cache on install
 const ASSETS_TO_CACHE = [

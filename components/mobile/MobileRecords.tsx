@@ -8,7 +8,6 @@ import { RecordItem, normalizeForm } from '../../lib/utils';
 import SwipeRow from '../SwipeRow';
 import {
   SearchField,
-  SegmentedControl,
   IconButton,
   Button,
   Card,
@@ -67,13 +66,15 @@ const MobileRecordRowItem = React.memo(
           <Avatar name={item.name} size={36} />
 
           <div className="ios-rec-row__main">
-            <div className="ios-rec-row__name">{item.name}</div>
-            <div className="ios-rec-row__sub">{subParts.join(' · ')}</div>
-          </div>
+            <div className="ios-rec-row__line1">
+              <div className="ios-rec-row__name">{item.name}</div>
+              <StatusPill status={item.status} />
+            </div>
 
-          <div className="ios-rec-row__end">
-            <StatusPill status={item.status} />
-            {item.dmSent && <span className="ios-rec-row__sent">✓ Sent</span>}
+            <div className="ios-rec-row__line2">
+              <div className="ios-rec-row__sub">{subParts.join(' · ')}</div>
+              {item.dmSent && <span className="ios-rec-row__sent">✓ Sent</span>}
+            </div>
           </div>
 
           <ChevronRight
@@ -152,7 +153,7 @@ function MobileRecordsComponent({
 
   return (
     <div className="ios-m-stack">
-      {/* Sticky Search & Segmented Status Filter */}
+      {/* Sticky Search & Scrollable Filter Chips with Edge Fade */}
       <div className="ios-m-records-sticky">
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -173,12 +174,21 @@ function MobileRecordsComponent({
           </IconButton>
         </div>
 
-        <SegmentedControl
-          options={STATUS_OPTIONS}
-          value={statusFilter}
-          onChange={setStatusFilter}
-          ariaLabel="Filter by status"
-        />
+        <div className="ios-chip-scroll-wrap">
+          <div className="ios-chip-strip" role="group" aria-label="Filter by status">
+            {STATUS_OPTIONS.map((opt) => (
+              <button
+                key={opt}
+                type="button"
+                className="ios-chip"
+                aria-pressed={statusFilter === opt}
+                onClick={() => setStatusFilter(opt)}
+              >
+                {opt}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* Grouped Inset List of Records */}

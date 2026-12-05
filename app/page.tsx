@@ -53,7 +53,6 @@ export default function Home() {
 
   useEffect(() => {
     setCurrentYear(new Date().getFullYear());
-    // Clear any legacy plaintext passkey from older versions
     try {
       sessionStorage.removeItem('aimim_exec_token');
     } catch {}
@@ -173,7 +172,7 @@ export default function Home() {
     : {
         initial: { opacity: 0, y: 10 },
         animate: { opacity: 1, y: 0 },
-        transition: { duration: 0.28, ease: EASE_OUT_EXPO },
+        transition: { duration: 0.22, ease: EASE_OUT_EXPO },
       };
 
   return (
@@ -182,18 +181,20 @@ export default function Home() {
         <div className="mn-login-glow" aria-hidden="true" />
 
         <m.main className="mn-login-container" {...enterProps}>
-          {/* Brand & Feature Panel (Left on Desktop, Top on Mobile) */}
+          {/* Brand & Feature Panel */}
           <section className="mn-login-brand">
-            <div className="mn-login-emblem">
-              <img src="/images.jpg" alt="AIMIM Bandlaguda Jagir" width={62} height={62} />
-            </div>
+            <div className="mn-login-header">
+              <div className="mn-login-emblem">
+                <img src="/images.jpg" alt="AIMIM Bandlaguda Jagir" width={60} height={60} />
+              </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <span className="mn-login-eyebrow">DEV 121 · Bandlaguda Jagir</span>
-              <h1 className="mn-login-title">AIMIM Portal</h1>
-              <p className="mn-login-sub">
-                Voter ID application management, ward tracking, and direct applicant updates for the Bandlaguda Jagir team.
-              </p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <span className="mn-login-eyebrow">DEV 121 · Bandlaguda Jagir</span>
+                <h1 className="mn-login-title">AIMIM Portal</h1>
+                <p className="mn-login-sub">
+                  Voter ID application management, ward tracking, and direct applicant updates for the Bandlaguda Jagir team.
+                </p>
+              </div>
             </div>
 
             <div aria-label="Portal highlights" className="mn-login-highlights">
@@ -202,7 +203,7 @@ export default function Home() {
                 return (
                   <div key={card.title} className="mn-login-highlight">
                     <div className="mn-login-highlight__icon" aria-hidden="true">
-                      <Icon size={17} />
+                      <Icon size={16} />
                     </div>
                     <div>
                       <h2 className="mn-login-highlight__title">{card.title}</h2>
@@ -214,7 +215,7 @@ export default function Home() {
             </div>
           </section>
 
-          {/* Passkey Card (Right on Desktop, Center on Mobile) */}
+          {/* Passkey Card */}
           <section className="mn-login-card" aria-label="Team sign in">
             <div className="mn-login-card__head">
               <div

@@ -1,4 +1,4 @@
-/* styles/login.css — Mercury Night Login Entrance & Split Layout */
+/* styles/login.css — Emerald Reserve Login Entrance & Split Layout */
 
 .mn-login-shell {
   position: relative;
@@ -14,17 +14,27 @@
   overflow-x: hidden;
 }
 
-/* Single Soft Indigo Radial Glow Behind Hero */
+/* Full-Viewport Soft Emerald Radial Glow (No Hard Edges) */
 .mn-login-glow {
-  position: absolute;
-  top: -12%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(820px, 120vw);
-  height: 520px;
-  background: var(--hero-glow);
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(
+    75% 65% at 28% 22%,
+    rgba(12, 122, 83, 0.22) 0%,
+    rgba(95, 211, 165, 0.05) 45%,
+    transparent 80%
+  );
   pointer-events: none;
   z-index: 0;
+}
+
+:root.light .mn-login-glow {
+  background: radial-gradient(
+    75% 65% at 28% 22%,
+    rgba(11, 107, 72, 0.11) 0%,
+    rgba(230, 242, 236, 0.45) 48%,
+    transparent 82%
+  );
 }
 
 .mn-login-container {
@@ -38,20 +48,26 @@
   gap: 24px;
 }
 
-/* Left / Top Brand Panel */
+/* Mobile-First Order: Emblem + Title -> Passkey Card -> Quiet Feature List */
 .mn-login-brand {
+  display: contents;
+}
+
+.mn-login-header {
+  order: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 16px;
+  gap: 14px;
 }
 
 .mn-login-emblem {
-  width: 72px;
-  height: 72px;
+  width: 68px;
+  height: 68px;
   border-radius: var(--r-pill);
-  padding: 5px;
+  padding: 4px;
+  border: 1.5px solid var(--gold);
   background-color: var(--accent-soft);
   display: grid;
   place-items: center;
@@ -91,70 +107,16 @@
   max-width: 380px;
 }
 
-/* Feature Pills / Highlights */
-.mn-login-highlights {
-  display: flex;
-  gap: 10px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  width: 100%;
-  padding: 2px 0;
-}
-
-.mn-login-highlights::-webkit-scrollbar {
-  display: none;
-}
-
-.mn-login-highlight {
-  flex: 0 0 248px;
-  scroll-snap-align: start;
-  background-color: var(--bg-card);
-  border-radius: var(--r-md);
-  padding: 14px 16px;
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  text-align: left;
-}
-
-.mn-login-highlight__icon {
-  width: 34px;
-  height: 34px;
-  border-radius: var(--r-pill);
-  background-color: var(--accent-soft);
-  color: var(--accent-periwinkle);
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-
-.mn-login-highlight__title {
-  font-size: 14px;
-  font-weight: 480;
-  line-height: 1.3;
-  color: var(--ink-primary);
-  margin: 0 0 2px;
-}
-
-.mn-login-highlight__desc {
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 1.4;
-  color: var(--ink-secondary);
-  margin: 0;
-}
-
-/* Right / Center Glass Passkey Card */
+/* Passkey Card (Appears Immediately Below Title on Mobile) */
 .mn-login-card {
+  order: 2;
   width: 100%;
   background-color: var(--bg-card);
   border-radius: var(--r-lg);
   padding: 24px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
 }
 
 .mn-login-card__head {
@@ -179,7 +141,7 @@
 .mn-login-form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .mn-passkey-field {
@@ -193,7 +155,7 @@
   background-color: var(--bg-elevated);
   padding: 0 6px 0 18px;
   gap: 10px;
-  transition: box-shadow 150ms ease, background-color 150ms ease;
+  transition: box-shadow 160ms ease, background-color 160ms ease;
 }
 
 .mn-passkey-field:focus-within {
@@ -236,7 +198,7 @@
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
-  transition: background-color 150ms ease, color 150ms ease, transform 150ms var(--ease-out-expo);
+  transition: background-color 160ms ease, color 160ms ease, transform 160ms var(--ease-out-expo);
 }
 
 .mn-passkey-eye:hover {
@@ -248,13 +210,13 @@
   transform: scale(0.96);
 }
 
-/* Reserved inline error slot */
+/* Compact Error Slot (Prevents Layout Jump Without Leaving an Empty Gap) */
 .mn-login-error-slot {
-  min-height: 22px;
+  min-height: 20px;
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  padding: 0 4px;
+  padding: 0 6px;
 }
 
 .mn-login-error {
@@ -263,8 +225,57 @@
   gap: 6px;
   font-size: 13px;
   font-weight: 400;
-  line-height: 1.4;
+  line-height: 1.35;
   color: var(--status-bad);
+}
+
+/* Quiet Hairline-Separated Feature List (Below Form on Mobile, Left on Desktop) */
+.mn-login-highlights {
+  order: 3;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 4px 4px 0;
+}
+
+.mn-login-highlight {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 0;
+  text-align: left;
+}
+
+.mn-login-highlight + .mn-login-highlight {
+  border-top: 1px solid var(--divider);
+}
+
+.mn-login-highlight__icon {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-pill);
+  background-color: var(--accent-soft);
+  color: var(--accent-periwinkle);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.mn-login-highlight__title {
+  font-size: 14px;
+  font-weight: 480;
+  line-height: 1.3;
+  color: var(--ink-primary);
+  margin: 0 0 2px;
+}
+
+.mn-login-highlight__desc {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--ink-secondary);
+  margin: 0;
 }
 
 /* Desktop Split Layout (>= 768px) */
@@ -273,25 +284,27 @@
     padding: 32px 32px 24px;
   }
 
-  .mn-login-glow {
-    left: 26%;
-    top: 12%;
-    width: 680px;
-    height: 680px;
-  }
-
   .mn-login-container {
-    max-width: 1040px;
+    max-width: 1020px;
     display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
     align-items: center;
-    gap: 56px;
+    gap: 64px;
   }
 
   .mn-login-brand {
+    display: flex;
+    flex-direction: column;
     align-items: flex-start;
     text-align: left;
-    gap: 20px;
+    gap: 24px;
+  }
+
+  .mn-login-header {
+    order: unset;
+    align-items: flex-start;
+    text-align: left;
+    gap: 18px;
   }
 
   .mn-login-title {
@@ -299,18 +312,12 @@
   }
 
   .mn-login-highlights {
-    flex-direction: column;
-    overflow-x: visible;
-    gap: 10px;
-    margin-top: 4px;
-  }
-
-  .mn-login-highlight {
-    flex: initial;
-    width: 100%;
+    order: unset;
+    padding: 0;
   }
 
   .mn-login-card {
+    order: unset;
     padding: 32px;
   }
 }
@@ -320,7 +327,7 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 1040px;
+  max-width: 1020px;
   margin: 24px auto 0;
   padding-top: 16px;
   border-top: 1px solid var(--divider);
@@ -354,7 +361,7 @@
   font-weight: 450;
   color: var(--ink-secondary);
   border-radius: var(--r-pill);
-  transition: background-color 150ms ease, color 150ms ease;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
 .mn-login-link-btn:hover {

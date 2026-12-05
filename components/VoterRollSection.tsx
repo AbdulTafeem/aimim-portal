@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef, useDeferredValue, useCallback } from 'react';
-import { useWindowVirtualizer } from '@tanstack/react-virtual';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { Download, Loader2, ShieldAlert, ChevronDown } from 'lucide-react';
 import {
   Badge,
@@ -28,22 +28,22 @@ interface VoterRollSectionProps {
 }
 
 const memoryCache: Record<string, VoterRollPayload> = {};
-const ROW_HEIGHT = 60;
+const ROW_HEIGHT = 56;
 
 const VoterTableRow = React.memo(
   ({ row }: { row: VoterRow }) => (
     <tr style={{ height: ROW_HEIGHT, cursor: 'default' }}>
-      <td style={{ height: ROW_HEIGHT }}>
+      <td style={{ height: ROW_HEIGHT, width: 96 }}>
         <Badge tone="neutral" dot={false} className="tabular-nums">
           Part {row[0]}
         </Badge>
       </td>
-      <td className="tabular-nums" style={{ height: ROW_HEIGHT, color: 'var(--ink-tertiary)' }}>
+      <td className="tabular-nums" style={{ height: ROW_HEIGHT, width: 84, color: 'var(--ink-tertiary)' }}>
         {row[1] || '—'}
       </td>
       <td
         className="tabular-nums"
-        style={{ height: ROW_HEIGHT, fontWeight: 480, color: 'var(--accent-periwinkle)' }}
+        style={{ height: ROW_HEIGHT, width: 150, fontWeight: 480, color: 'var(--accent-periwinkle)' }}
       >
         {row[2]}
       </td>
@@ -85,10 +85,10 @@ const VoterTableRow = React.memo(
       >
         {row[5]}
       </td>
-      <td className="tabular-nums" style={{ height: ROW_HEIGHT, color: 'var(--ink-secondary)' }}>
+      <td className="tabular-nums" style={{ height: ROW_HEIGHT, width: 76, color: 'var(--ink-secondary)' }}>
         {row[6] || '—'}
       </td>
-      <td style={{ height: ROW_HEIGHT }}>
+      <td style={{ height: ROW_HEIGHT, width: 108 }}>
         <Badge
           tone={
             row[7] === 'Male'
@@ -120,7 +120,7 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
   const [search, setSearch] = useState('');
   const deferredSearch = useDeferredValue(search);
 
-  const tableContainerRef = useRef<HTMLDivElement>(null);
+  const scrollParentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -191,27 +191,38 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
 
   const filteredRows = useMemo(() => {
     if (!payload) return [];
-    const q = deferredSearch.trim().toLowerCase();
+    const tokens = deferredSearch
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .trim()
+      .split(' ')
+      .filter(Boolean);
+
     return payload.rows.filter((r) => {
-      if (selectedPart !== 'All' && r[0] !== selectedPart) return false;
-      if (genderFilter !== 'All' && r[7] !== genderFilter) return false;
-      if (!q) return true;
-      return (
-        r[3].toLowerCase().includes(q) ||
-        r[2].toLowerCase().includes(q) ||
-        r[4].toLowerCase().includes(q) ||
-        r[5].toLowerCase().includes(q) ||
-        r[1] === q
-      );
+      if (selectedPart !== 'All' && String(r[0]).trim() !== selectedPart) return false;
+      if (genderFilter !== 'All' && String(r[7]).trim() !== genderFilter) return false;
+      if (tokens.length === 0) return true;
+
+      const haystack = `${r[3] || ''} ${r[2] || ''} ${r[4] || ''} ${r[5] || ''} ${r[1] || ''}`
+        .toLowerCase()
+        .replace(/\s+/g, ' ');
+
+      return tokens.every((tok) => haystack.includes(tok));
     });
   }, [payload, selectedPart, genderFilter, deferredSearch]);
 
-  const rowVirtualizer = useWindowVirtualizer({
+  const rowVirtualizer = useVirtualizer({
     count: filteredRows.length,
+    getScrollElement: () => scrollParentRef.current,
     estimateSize: () => ROW_HEIGHT,
-    overscan: 14,
-    scrollMargin: tableContainerRef.current?.offsetTop ?? 0,
+    overscan: 12,
   });
+
+  useEffect(() => {
+    if (scrollParentRef.current) {
+      scrollParentRef.current.scrollTop = 0;
+    }
+  }, [deferredSearch, selectedPart, genderFilter, dataUrl]);
 
   const exportCSV = useCallback(() => {
     const headers = [
@@ -282,23 +293,16 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
   }
 
   const virtualItems = rowVirtualizer.getVirtualItems();
-  const paddingTop =
-    virtualItems.length > 0
-      ? Math.max(0, virtualItems[0].start - rowVirtualizer.options.scrollMargin)
-      : 0;
+  const paddingTop = virtualItems.length > 0 ? virtualItems[0].start : 0;
   const paddingBottom =
     virtualItems.length > 0
-      ? Math.max(
-          0,
-          rowVirtualizer.getTotalSize() -
-            (virtualItems[virtualItems.length - 1].end - rowVirtualizer.options.scrollMargin)
-        )
+      ? rowVirtualizer.getTotalSize() - virtualItems[virtualItems.length - 1].end
       : 0;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {/* Header */}
-      <div className="dk-page-header dk-flex-between" style={{ marginBottom: 0 }}>
+      <div className="dk-page-header dk-flex-between" style={{ marginBottom: 4 }}>
         <div>
           <h1>{title}</h1>
           <p className="caption tabular-nums">
@@ -323,7 +327,7 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
           <div className="eyebrow">Total Voters</div>
           <div
             className="tabular-nums"
-            style={{ fontSize: 34, fontWeight: 360, lineHeight: 1.1, marginTop: 8 }}
+            style={{ fontSize: 28, fontWeight: 380, lineHeight: 1.1, marginTop: 6 }}
           >
             {stats.total.toLocaleString('en-IN')}
           </div>
@@ -336,7 +340,7 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
           <div className="eyebrow">Male Voters</div>
           <div
             className="tabular-nums"
-            style={{ fontSize: 34, fontWeight: 360, lineHeight: 1.1, marginTop: 8 }}
+            style={{ fontSize: 28, fontWeight: 380, lineHeight: 1.1, marginTop: 6 }}
           >
             {stats.male.toLocaleString('en-IN')}
           </div>
@@ -349,7 +353,7 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
           <div className="eyebrow">Female Voters</div>
           <div
             className="tabular-nums"
-            style={{ fontSize: 34, fontWeight: 360, lineHeight: 1.1, marginTop: 8 }}
+            style={{ fontSize: 28, fontWeight: 380, lineHeight: 1.1, marginTop: 6 }}
           >
             {stats.female.toLocaleString('en-IN')}
           </div>
@@ -359,7 +363,7 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
           <div className="eyebrow">Booths / Parts</div>
           <div
             className="tabular-nums"
-            style={{ fontSize: 34, fontWeight: 360, lineHeight: 1.1, marginTop: 8 }}
+            style={{ fontSize: 28, fontWeight: 380, lineHeight: 1.1, marginTop: 6 }}
           >
             {stats.parts}{' '}
             <span style={{ fontSize: 13, fontWeight: 400, color: 'var(--ink-tertiary)' }}>
@@ -369,21 +373,18 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
         </Card>
       </div>
 
-      {/* Sticky Search & Filters Toolbar */}
+      {/* Single-Row Search & Filters Toolbar */}
       <Card
         style={{
-          position: 'sticky',
-          top: 56,
-          zIndex: 30,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 12,
           flexWrap: 'wrap',
-          padding: 16,
+          padding: '12px 16px',
         }}
       >
-        <div style={{ flex: '1 1 280px', maxWidth: 420 }}>
+        <div style={{ flex: '1 1 260px', maxWidth: 420 }}>
           <SearchField
             value={search}
             onChange={setSearch}
@@ -392,7 +393,7 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
           />
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <SegmentedControl
             options={['All', 'Male', 'Female']}
             value={genderFilter}
@@ -400,16 +401,15 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
             ariaLabel="Gender filter"
           />
 
-          <div style={{ position: 'relative', minWidth: 190 }}>
+          <div style={{ position: 'relative', minWidth: 185 }}>
             <select
               aria-label="Filter by part number"
               value={selectedPart}
               onChange={(e) => setSelectedPart(e.target.value)}
               style={{
                 width: '100%',
-                height: 44,
-                minHeight: 44,
-                padding: '0 38px 0 16px',
+                height: 40,
+                padding: '0 36px 0 14px',
                 borderRadius: 'var(--r-pill)',
                 backgroundColor: 'var(--bg-elevated)',
                 color: 'var(--ink-primary)',
@@ -428,10 +428,10 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
               ))}
             </select>
             <ChevronDown
-              size={16}
+              size={14}
               style={{
                 position: 'absolute',
-                right: 14,
+                right: 12,
                 top: '50%',
                 transform: 'translateY(-50%)',
                 color: 'var(--ink-tertiary)',
@@ -456,19 +456,28 @@ export default function VoterRollSection({ title, subtitle, dataUrl }: VoterRoll
         </div>
       </Card>
 
-      {/* Virtualized Voters Table (Fixed 60px Row Height) */}
-      <div className="dk-table-container" ref={tableContainerRef}>
+      {/* Virtualized Voters Table Container (Zero Empty Band, Exact First Row Visibility) */}
+      <div
+        ref={scrollParentRef}
+        className="dk-table-container"
+        style={{
+          maxHeight: 'calc(100dvh - 340px)',
+          minHeight: 280,
+          overflowY: 'auto',
+          position: 'relative',
+        }}
+      >
         <table className="dk-table">
           <thead>
             <tr>
-              <th style={{ width: 96 }}>Part</th>
-              <th style={{ width: 84 }}>S.No</th>
-              <th style={{ width: 150 }}>EPIC No</th>
-              <th>Voter Name</th>
-              <th>Relation Name</th>
-              <th>House No</th>
-              <th style={{ width: 76 }}>Age</th>
-              <th style={{ width: 108 }}>Gender</th>
+              <th style={{ top: 0, width: 96 }}>Part</th>
+              <th style={{ top: 0, width: 84 }}>S.No</th>
+              <th style={{ top: 0, width: 150 }}>EPIC No</th>
+              <th style={{ top: 0 }}>Voter Name</th>
+              <th style={{ top: 0 }}>Relation Name</th>
+              <th style={{ top: 0 }}>House No</th>
+              <th style={{ top: 0, width: 76 }}>Age</th>
+              <th style={{ top: 0, width: 108 }}>Gender</th>
             </tr>
           </thead>
           <tbody>

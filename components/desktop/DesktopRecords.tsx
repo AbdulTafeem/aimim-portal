@@ -1,8 +1,8 @@
 // components/desktop/DesktopRecords.tsx
 'use client';
 
-import React, { useRef, useCallback } from 'react';
-import { useWindowVirtualizer } from '@tanstack/react-virtual';
+import React, { useRef, useCallback, useEffect } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   Download,
   CheckCircle2,
@@ -23,10 +23,11 @@ import {
   Button,
   Card,
   SearchField,
-  SegmentedControl,
 } from '../UIComponents';
 
 export type SortField = 'name' | 'refId' | 'locality' | 'type' | 'status' | 'appliedDate' | 'worker';
+
+const ROW_HEIGHT = 56;
 
 const DkSortTh = React.memo(
   ({
@@ -44,7 +45,7 @@ const DkSortTh = React.memo(
   }) => (
     <th
       onClick={() => onSort(field)}
-      style={{ cursor: 'pointer', userSelect: 'none' }}
+      style={{ top: 0, cursor: 'pointer', userSelect: 'none' }}
       aria-sort={
         currentSort === field ? (currentOrder === 'asc' ? 'ascending' : 'descending') : 'none'
       }
@@ -88,10 +89,11 @@ const DesktopRecordRow = React.memo(
 
     return (
       <tr
+        style={{ height: ROW_HEIGHT }}
         className={`group ${isSelected || isChecked ? 'is-selected' : ''}`}
         onClick={() => onSelect(item)}
       >
-        <td onClick={(e) => e.stopPropagation()} style={{ textAlign: 'center', width: 44 }}>
+        <td onClick={(e) => e.stopPropagation()} style={{ height: ROW_HEIGHT, textAlign: 'center', width: 44 }}>
           <input
             type="checkbox"
             style={{ width: 16, height: 16, cursor: 'pointer', accentColor: 'var(--accent)' }}
@@ -100,24 +102,24 @@ const DesktopRecordRow = React.memo(
             aria-label={`Select ${item.name}`}
           />
         </td>
-        <td style={{ fontWeight: 480 }}>
+        <td style={{ height: ROW_HEIGHT, fontWeight: 480 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span>{item.name}</span>
             {item.isDuplicate && <Badge tone="pending">Dup</Badge>}
             {item.doNotContact && <Badge tone="rejected">DNC</Badge>}
           </div>
         </td>
-        <td>
+        <td style={{ height: ROW_HEIGHT }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <span className="tabular-nums">{formatRef(item.refId)}</span>
             <span className="fine-print tabular-nums">{item.appliedDate}</span>
           </div>
         </td>
-        <td>{item.locality}</td>
-        <td>
+        <td style={{ height: ROW_HEIGHT }}>{item.locality}</td>
+        <td style={{ height: ROW_HEIGHT }}>
           <DkStatusPill status={item.status} />
         </td>
-        <td>
+        <td style={{ height: ROW_HEIGHT }}>
           {isWriting ? (
             <Loader2 size={16} className="animate-spin" style={{ color: 'var(--ink-secondary)' }} />
           ) : item.dmSent ? (
@@ -136,15 +138,15 @@ const DesktopRecordRow = React.memo(
             <span style={{ color: 'var(--ink-tertiary)' }}>Not sent</span>
           )}
         </td>
-        <td className="tabular-nums" style={{ color: 'var(--ink-secondary)' }}>
+        <td className="tabular-nums" style={{ height: ROW_HEIGHT, color: 'var(--ink-secondary)' }}>
           {item.phone !== '—' ? `•••• ••• ${item.phone.slice(-4)}` : '—'}
         </td>
-        <td>
+        <td style={{ height: ROW_HEIGHT }}>
           <DkMemberBadge name={item.worker} />
         </td>
         <td
           onClick={(e) => e.stopPropagation()}
-          style={{ textAlign: 'right', whiteSpace: 'nowrap', width: 112 }}
+          style={{ height: ROW_HEIGHT, textAlign: 'right', whiteSpace: 'nowrap', width: 112 }}
         >
           <div className="inline-flex items-center justify-end gap-1">
             <div className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity inline-flex items-center gap-1">
@@ -287,14 +289,30 @@ function DesktopRecordsComponent({
   onExportSelectedCSV,
   onResetFilters,
 }: DesktopRecordsProps) {
-  const tableContainerRef = useRef<HTMLDivElement>(null);
+  const scrollParentRef = useRef<HTMLDivElement>(null);
 
-  const rowVirtualizer = useWindowVirtualizer({
+  const rowVirtualizer = useVirtualizer({
     count: filteredData.length,
-    estimateSize: () => 56,
+    getScrollElement: () => scrollParentRef.current,
+    estimateSize: () => ROW_HEIGHT,
     overscan: 12,
-    scrollMargin: tableContainerRef.current?.offsetTop ?? 0,
   });
+
+  useEffect(() => {
+    if (scrollParentRef.current) {
+      scrollParentRef.current.scrollTop = 0;
+    }
+  }, [
+    search,
+    statusFilter,
+    formTypeFilter,
+    selectedWard,
+    selectedWorker,
+    dateFilter,
+    rejectFilter,
+    sortField,
+    sortOrder,
+  ]);
 
   const handleToggleCheck = useCallback(
     (id: string, checked: boolean) => {
@@ -309,24 +327,18 @@ function DesktopRecordsComponent({
   );
 
   const virtualItems = rowVirtualizer.getVirtualItems();
-  const paddingTop =
-    virtualItems.length > 0
-      ? Math.max(0, virtualItems[0].start - rowVirtualizer.options.scrollMargin)
-      : 0;
+  const paddingTop = virtualItems.length > 0 ? virtualItems[0].start : 0;
   const paddingBottom =
     virtualItems.length > 0
-      ? Math.max(
-          0,
-          rowVirtualizer.getTotalSize() -
-            (virtualItems[virtualItems.length - 1].end - rowVirtualizer.options.scrollMargin)
-        )
+      ? rowVirtualizer.getTotalSize() - virtualItems[virtualItems.length - 1].end
       : 0;
 
   const selectStyle: React.CSSProperties = {
     height: 40,
-    padding: '0 34px 0 14px',
+    padding: '0 32px 0 14px',
     borderRadius: 'var(--r-pill)',
     backgroundColor: 'var(--bg-elevated)',
+    border: '1px solid var(--hairline)',
     color: 'var(--ink-primary)',
     fontSize: 13,
     fontWeight: 460,
@@ -335,9 +347,18 @@ function DesktopRecordsComponent({
     cursor: 'pointer',
   };
 
+  const hasActiveFilters =
+    selectedWard !== 'All' ||
+    selectedWorker !== 'All' ||
+    dateFilter !== 'All' ||
+    rejectFilter !== 'All' ||
+    statusFilter !== 'All' ||
+    formTypeFilter !== 'All' ||
+    !!search;
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <div className="dk-page-header dk-flex-between" style={{ marginBottom: 0 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className="dk-page-header dk-flex-between" style={{ marginBottom: 4 }}>
         <div>
           <h1>Records</h1>
           <p className="tabular-nums">
@@ -349,180 +370,235 @@ function DesktopRecordsComponent({
         </Button>
       </div>
 
-      {/* Filter Chips & Search Toolbar */}
-      <Card style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 16 }}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-            flexWrap: 'wrap',
-          }}
-        >
-          <div style={{ flex: '1 1 280px', maxWidth: 400 }}>
-            <SearchField
-              inputRef={searchInputRef}
-              value={search}
-              onChange={setSearch}
-              placeholder="Search name, ref ID, or phone (Press /)"
-              ariaLabel="Search records"
-            />
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <SegmentedControl
-              options={['All', 'Form 6', 'Form 8']}
-              value={formTypeFilter}
-              onChange={setFormTypeFilter}
-              ariaLabel="Form type filter"
-            />
-
-            <SegmentedControl
-              options={['All', 'Pending', 'Approved', 'Rejected', 'DM Sent', 'Not Sent']}
-              value={statusFilter}
-              onChange={setStatusFilter}
-              ariaLabel="Status filter"
-            />
-          </div>
+      {/* Single Clean Unified Filter Toolbar */}
+      <Card
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+          padding: '12px 16px',
+          flexWrap: 'wrap',
+        }}
+      >
+        <div style={{ flex: '1 1 240px', minWidth: 220 }}>
+          <SearchField
+            inputRef={searchInputRef}
+            value={search}
+            onChange={setSearch}
+            placeholder="Search name, ref ID, or phone (/)"
+            ariaLabel="Search records"
+          />
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ position: 'relative' }}>
+          <select
+            aria-label="Status filter"
+            style={{
+              ...selectStyle,
+              backgroundColor:
+                statusFilter !== 'All' ? 'var(--accent-soft)' : 'var(--bg-elevated)',
+              color:
+                statusFilter !== 'All' ? 'var(--accent-periwinkle)' : 'var(--ink-primary)',
+            }}
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+          >
+            <option value="All">All Statuses</option>
+            <option value="Pending">Pending</option>
+            <option value="Approved">Approved</option>
+            <option value="Rejected">Rejected</option>
+            <option value="DM Sent">DM Sent</option>
+            <option value="Not Sent">Not Sent</option>
+          </select>
+          <ChevronDown
+            size={14}
+            style={{
+              position: 'absolute',
+              right: 12,
+              top: '50%',
+              transform: 'translateY(-50%)',
+              color: 'var(--ink-tertiary)',
+              pointerEvents: 'none',
+            }}
+          />
+        </div>
+
+        <div style={{ position: 'relative' }}>
+          <select
+            aria-label="Form type filter"
+            style={{
+              ...selectStyle,
+              backgroundColor:
+                formTypeFilter !== 'All' ? 'var(--accent-soft)' : 'var(--bg-elevated)',
+              color:
+                formTypeFilter !== 'All' ? 'var(--accent-periwinkle)' : 'var(--ink-primary)',
+            }}
+            value={formTypeFilter}
+            onChange={(e) => setFormTypeFilter(e.target.value)}
+          >
+            <option value="All">All Forms</option>
+            <option value="Form 6">Form 6</option>
+            <option value="Form 8">Form 8</option>
+          </select>
+          <ChevronDown
+            size={14}
+            style={{
+              position: 'absolute',
+              right: 12,
+              top: '50%',
+              transform: 'translateY(-50%)',
+              color: 'var(--ink-tertiary)',
+              pointerEvents: 'none',
+            }}
+          />
+        </div>
+
+        <div style={{ position: 'relative' }}>
+          <select
+            aria-label="Ward filter"
+            style={{
+              ...selectStyle,
+              backgroundColor:
+                selectedWard !== 'All' ? 'var(--accent-soft)' : 'var(--bg-elevated)',
+              color:
+                selectedWard !== 'All' ? 'var(--accent-periwinkle)' : 'var(--ink-primary)',
+            }}
+            value={selectedWard}
+            onChange={(e) => setSelectedWard(e.target.value)}
+          >
+            <option value="All">All Wards</option>
+            {wardSummaries.map((w) => (
+              <option key={w.name} value={w.name}>
+                {w.name}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            size={14}
+            style={{
+              position: 'absolute',
+              right: 12,
+              top: '50%',
+              transform: 'translateY(-50%)',
+              color: 'var(--ink-tertiary)',
+              pointerEvents: 'none',
+            }}
+          />
+        </div>
+
+        <div style={{ position: 'relative' }}>
+          <select
+            aria-label="Member filter"
+            style={{
+              ...selectStyle,
+              backgroundColor:
+                selectedWorker !== 'All' ? 'var(--accent-soft)' : 'var(--bg-elevated)',
+              color:
+                selectedWorker !== 'All' ? 'var(--accent-periwinkle)' : 'var(--ink-primary)',
+            }}
+            value={selectedWorker}
+            onChange={(e) => setSelectedWorker(e.target.value)}
+          >
+            <option value="All">All Members</option>
+            {uniqueTeamMembers.map((member) => (
+              <option key={member} value={member}>
+                {member}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            size={14}
+            style={{
+              position: 'absolute',
+              right: 12,
+              top: '50%',
+              transform: 'translateY(-50%)',
+              color: 'var(--ink-tertiary)',
+              pointerEvents: 'none',
+            }}
+          />
+        </div>
+
+        <div style={{ position: 'relative' }}>
+          <select
+            aria-label="Date filter"
+            style={{
+              ...selectStyle,
+              backgroundColor:
+                dateFilter !== 'All' ? 'var(--accent-soft)' : 'var(--bg-elevated)',
+              color:
+                dateFilter !== 'All' ? 'var(--accent-periwinkle)' : 'var(--ink-primary)',
+            }}
+            value={dateFilter}
+            onChange={(e) => setDateFilter(e.target.value)}
+          >
+            <option value="All">All Dates</option>
+            <option value="Today">Today</option>
+            <option value="Last 7 Days">Last 7 Days</option>
+            <option value="Last 30 Days">Last 30 Days</option>
+          </select>
+          <ChevronDown
+            size={14}
+            style={{
+              position: 'absolute',
+              right: 12,
+              top: '50%',
+              transform: 'translateY(-50%)',
+              color: 'var(--ink-tertiary)',
+              pointerEvents: 'none',
+            }}
+          />
+        </div>
+
+        {statusFilter === 'Rejected' && (
           <div style={{ position: 'relative' }}>
             <select
-              aria-label="Date filter"
+              aria-label="Rejection reason filter"
               style={selectStyle}
-              value={dateFilter}
-              onChange={(e) => setDateFilter(e.target.value)}
+              value={rejectFilter}
+              onChange={(e) => setRejectFilter(e.target.value)}
             >
-              <option value="All">All Dates</option>
-              <option value="Today">Today</option>
-              <option value="Last 7 Days">Last 7 Days</option>
-              <option value="Last 30 Days">Last 30 Days</option>
-            </select>
-            <ChevronDown
-              size={14}
-              style={{
-                position: 'absolute',
-                right: 12,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                color: 'var(--ink-tertiary)',
-                pointerEvents: 'none',
-              }}
-            />
-          </div>
-
-          <div style={{ position: 'relative' }}>
-            <select
-              aria-label="Ward filter"
-              style={selectStyle}
-              value={selectedWard}
-              onChange={(e) => setSelectedWard(e.target.value)}
-            >
-              <option value="All">All Wards</option>
-              {wardSummaries.map((w) => (
-                <option key={w.name} value={w.name}>
-                  {w.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown
-              size={14}
-              style={{
-                position: 'absolute',
-                right: 12,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                color: 'var(--ink-tertiary)',
-                pointerEvents: 'none',
-              }}
-            />
-          </div>
-
-          <div style={{ position: 'relative' }}>
-            <select
-              aria-label="Member filter"
-              style={selectStyle}
-              value={selectedWorker}
-              onChange={(e) => setSelectedWorker(e.target.value)}
-            >
-              <option value="All">All Members</option>
-              {uniqueTeamMembers.map((member) => (
-                <option key={member} value={member}>
-                  {member}
-                </option>
-              ))}
-            </select>
-            <ChevronDown
-              size={14}
-              style={{
-                position: 'absolute',
-                right: 12,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                color: 'var(--ink-tertiary)',
-                pointerEvents: 'none',
-              }}
-            />
-          </div>
-
-          {statusFilter === 'Rejected' && (
-            <div style={{ position: 'relative' }}>
-              <select
-                aria-label="Rejection reason filter"
-                style={selectStyle}
-                value={rejectFilter}
-                onChange={(e) => setRejectFilter(e.target.value)}
-              >
-                <option value="All">All Reasons</option>
-                {Array.from(
-                  new Set<string>(
-                    data
-                      .filter(
-                        (d) =>
-                          normalizeStatus(d.status) === 'Rejected' &&
-                          d.rejectReason !== '—'
-                      )
-                      .map((d) => d.rejectReason.trim())
-                  )
+              <option value="All">All Reasons</option>
+              {Array.from(
+                new Set<string>(
+                  data
+                    .filter(
+                      (d) =>
+                        normalizeStatus(d.status) === 'Rejected' &&
+                        d.rejectReason !== '—'
+                    )
+                    .map((d) => d.rejectReason.trim())
                 )
-                  .sort()
-                  .map((r: string) => (
-                    <option key={r} value={r}>
-                      {r.length > 28 ? r.slice(0, 28) + '…' : r}
-                    </option>
-                  ))}
-              </select>
-              <ChevronDown
-                size={14}
-                style={{
-                  position: 'absolute',
-                  right: 12,
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  color: 'var(--ink-tertiary)',
-                  pointerEvents: 'none',
-                }}
-              />
-            </div>
-          )}
+              )
+                .sort()
+                .map((r: string) => (
+                  <option key={r} value={r}>
+                    {r.length > 26 ? r.slice(0, 26) + '…' : r}
+                  </option>
+                ))}
+            </select>
+            <ChevronDown
+              size={14}
+              style={{
+                position: 'absolute',
+                right: 12,
+                top: '50%',
+                transform: 'translateY(-50%)',
+                color: 'var(--ink-tertiary)',
+                pointerEvents: 'none',
+              }}
+            />
+          </div>
+        )}
 
-          {(selectedWard !== 'All' ||
-            selectedWorker !== 'All' ||
-            dateFilter !== 'All' ||
-            rejectFilter !== 'All' ||
-            statusFilter !== 'All' ||
-            formTypeFilter !== 'All' ||
-            search) && (
-            <Button type="button" variant="ghost" onClick={onResetFilters}>
-              Clear all
-            </Button>
-          )}
-        </div>
+        {hasActiveFilters && (
+          <Button type="button" variant="ghost" onClick={onResetFilters}>
+            Reset
+          </Button>
+        )}
       </Card>
 
-      {/* Dense Virtualized Table */}
+      {/* Dense Virtualized Table Container */}
       {filteredData.length === 0 && !loading ? (
         <Card
           style={{
@@ -542,11 +618,20 @@ function DesktopRecordsComponent({
           </Button>
         </Card>
       ) : (
-        <div className="dk-table-container" ref={tableContainerRef}>
+        <div
+          ref={scrollParentRef}
+          className="dk-table-container"
+          style={{
+            maxHeight: 'calc(100dvh - 250px)',
+            minHeight: 280,
+            overflowY: 'auto',
+            position: 'relative',
+          }}
+        >
           <table className="dk-table">
             <thead>
               <tr>
-                <th style={{ width: 44, textAlign: 'center' }}>
+                <th style={{ top: 0, width: 44, textAlign: 'center' }}>
                   <input
                     type="checkbox"
                     style={{ width: 16, height: 16, cursor: 'pointer', accentColor: 'var(--accent)' }}
@@ -571,12 +656,12 @@ function DesktopRecordsComponent({
                 <DkSortTh field="status" currentSort={sortField} currentOrder={sortOrder} onSort={onSort}>
                   Status
                 </DkSortTh>
-                <th>DM</th>
-                <th>Phone</th>
+                <th style={{ top: 0 }}>DM</th>
+                <th style={{ top: 0 }}>Phone</th>
                 <DkSortTh field="worker" currentSort={sortField} currentOrder={sortOrder} onSort={onSort}>
                   Member
                 </DkSortTh>
-                <th style={{ width: 112 }}></th>
+                <th style={{ top: 0, width: 112 }}></th>
               </tr>
             </thead>
             <tbody>
@@ -623,6 +708,7 @@ function DesktopRecordsComponent({
             transform: 'translateX(-50%)',
             zIndex: 1200,
             backgroundColor: 'var(--bg-elevated)',
+            border: '1px solid var(--hairline)',
             borderRadius: 'var(--r-pill)',
             boxShadow: 'var(--shadow-float)',
             padding: '8px 12px 8px 20px',

@@ -90,26 +90,26 @@ const PendingDmRow = React.memo(
           <Button
             type="button"
             variant="primary"
-            block
+            className="ios-dm-row__wa"
             disabled={!canContact || isWriting}
             onClick={(e) => onWhatsApp(item, e)}
           >
-            <MessageCircle size={18} />
+            <MessageCircle size={17} />
             <span>Send on WhatsApp</span>
           </Button>
 
           <Button
             type="button"
             variant="secondary"
-            block
+            className="ios-dm-row__mark"
             disabled={isWriting}
             onClick={() => onMarkSent(item, true)}
           >
             {isWriting ? (
-              <Loader2 size={18} className="animate-spin" />
+              <Loader2 size={17} className="animate-spin" />
             ) : (
               <>
-                <Check size={18} />
+                <Check size={17} />
                 <span>Mark sent</span>
               </>
             )}

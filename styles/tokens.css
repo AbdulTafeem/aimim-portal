@@ -1,4 +1,4 @@
-/* styles/tokens.css — Mercury Night Design Tokens */
+/* styles/tokens.css — OLED Black & Emerald Reserve Design Tokens */
 
 :root {
   color-scheme: dark;
@@ -6,65 +6,67 @@
   /* Typography */
   --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
-  /* Mercury Night Dark Surfaces (Default Look) */
-  --bg-page: #171721;
-  --bg-card: #1E1E2A;
-  --bg-elevated: #272735;
-  --bg-grouped-row: #1E1E2A;
-  --bg-control: #32324A;
-  --bg-icon-btn: rgba(156, 180, 232, 0.14);
-  --bg-secondary-pill: rgba(156, 180, 232, 0.20);
-  --bg-secondary-pill-hover: rgba(156, 180, 232, 0.28);
-  --bg-chrome: rgba(23, 23, 33, 0.84);
-  --bg-chrome-fallback: #171721;
-  --bg-dock: rgba(30, 30, 42, 0.88);
-  --bg-dock-fallback: #1E1E2A;
+  /* True OLED Black Surfaces */
+  --bg-page: #000000;
+  --bg-card: #090C0B;
+  --bg-elevated: #111614;
+  --bg-grouped-row: #090C0B;
+  --bg-control: #18201D;
+  --bg-icon-btn: rgba(95, 211, 165, 0.10);
+  --bg-secondary-pill: rgba(95, 211, 165, 0.14);
+  --bg-secondary-pill-hover: rgba(95, 211, 165, 0.22);
+  --bg-chrome: rgba(0, 0, 0, 0.84);
+  --bg-chrome-fallback: #000000;
+  --bg-dock: rgba(9, 12, 11, 0.92);
+  --bg-dock-fallback: #090C0B;
 
   /* Ink & Dividers */
-  --ink-primary: #EDEDF3;
-  --ink-secondary: #C3C3CC;
-  --ink-tertiary: #9D9DAA;
+  --ink-primary: #F4F7F5;
+  --ink-secondary: #B0BDB7;
+  --ink-tertiary: #7D8E86;
   --ink-on-accent: #FFFFFF;
-  --ink-utility-btn: #EDEDF3;
-  --bg-utility-btn: #272735;
+  --ink-utility-btn: #F4F7F5;
+  --bg-utility-btn: #111614;
 
-  --hairline: rgba(195, 195, 204, 0.14);
-  --divider: rgba(195, 195, 204, 0.14);
-  --tab-inactive: #9D9DAA;
+  --hairline: rgba(255, 255, 255, 0.08);
+  --divider: rgba(255, 255, 255, 0.08);
+  --tab-inactive: #7D8E86;
 
-  /* Primary Indigo & Periwinkle Accents (One Saturated Action Per View) */
-  --accent: #5266EB;
-  --accent-pressed: #4355D4;
-  --accent-periwinkle: #9CB4E8;
-  --accent-soft: rgba(156, 180, 232, 0.16);
-  --accent-focus: rgba(82, 102, 235, 0.45);
-  --hero-glow: radial-gradient(65% 75% at 22% 15%, rgba(82, 102, 235, 0.22) 0%, rgba(156, 180, 232, 0.06) 48%, transparent 100%);
+  /* Primary Emerald, Mint Accent & Champagne Gold Hairline */
+  --accent: #0C7A53;
+  --accent-pressed: #096342;
+  --accent-periwinkle: #5FD3A5;
+  --accent-soft: rgba(95, 211, 165, 0.14);
+  --accent-focus: rgba(95, 211, 165, 0.40);
+  --gold: #C9AE72;
+  --gold-hairline: rgba(201, 174, 114, 0.34);
+  --hero-glow: radial-gradient(65% 75% at 22% 15%, rgba(12, 122, 83, 0.20) 0%, rgba(95, 211, 165, 0.04) 48%, transparent 100%);
 
   /* Semantic Status Colors */
-  --status-ok: #3DDC84;
-  --status-ok-bg: rgba(61, 220, 132, 0.14);
-  --status-warn: #F5A524;
-  --status-warn-bg: rgba(245, 165, 36, 0.15);
+  --status-ok: #4ADE80;
+  --status-ok-bg: rgba(74, 222, 128, 0.13);
+  --status-warn: #F5B942;
+  --status-warn-bg: rgba(245, 185, 66, 0.14);
   --status-bad: #FF8585;
-  --status-bad-bg: rgba(255, 133, 133, 0.15);
+  --status-bad-bg: rgba(255, 133, 133, 0.14);
 
-  /* Avatar Palette */
-  --avatar-1: #5266EB;
-  --avatar-2: #3A7CA5;
-  --avatar-3: #6C5CE7;
-  --avatar-4: #2E8B75;
-  --avatar-5: #8E5EA2;
-  --avatar-6: #4B6584;
+  /* Avatar Palette (Muted Greens, Teals & Slate Only) */
+  --avatar-1: #0C7A53;
+  --avatar-2: #246A5E;
+  --avatar-3: #2E5E6E;
+  --avatar-4: #3A6B5C;
+  --avatar-5: #47606B;
+  --avatar-6: #1F574A;
 
   /* Swipe Action Colors */
-  --swipe-wa: #2E8B63;
-  --swipe-mark: #5266EB;
-  --swipe-undo: #C94A4A;
+  --swipe-wa: #0C7A53;
+  --swipe-mark: #246A5E;
+  --swipe-undo: #B84242;
 
   /* Radius Scale */
   --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 16px;
+  --r-md: 16px;
+  --r-lg: 24px;
   --r-sheet: 24px;
   --r-pill: 9999px;
 
@@ -78,7 +80,7 @@
   --sp-7: 64px;
 
   /* Elevation (Floating Overlays Only) */
-  --shadow-float: 0 16px 40px rgba(8, 8, 16, 0.55);
+  --shadow-float: 0 18px 44px rgba(0, 0, 0, 0.82), 0 0 0 1px rgba(255, 255, 255, 0.08);
 
   /* Safe Area Insets */
   --safe-top: env(safe-area-inset-top, 0px);
@@ -95,43 +97,45 @@
 :root.light {
   color-scheme: light;
 
-  --bg-page: #FBFCFD;
+  --bg-page: #F7F8F5;
   --bg-card: #FFFFFF;
-  --bg-elevated: #EDECFB;
+  --bg-elevated: #EDF3EF;
   --bg-grouped-row: #FFFFFF;
-  --bg-control: #EDECFB;
-  --bg-icon-btn: rgba(82, 102, 235, 0.10);
-  --bg-secondary-pill: rgba(82, 102, 235, 0.12);
-  --bg-secondary-pill-hover: rgba(82, 102, 235, 0.18);
-  --bg-chrome: rgba(251, 252, 253, 0.86);
-  --bg-chrome-fallback: #FBFCFD;
-  --bg-dock: rgba(255, 255, 255, 0.90);
+  --bg-control: #E3ECE6;
+  --bg-icon-btn: rgba(11, 107, 72, 0.08);
+  --bg-secondary-pill: rgba(11, 107, 72, 0.10);
+  --bg-secondary-pill-hover: rgba(11, 107, 72, 0.16);
+  --bg-chrome: rgba(247, 248, 245, 0.88);
+  --bg-chrome-fallback: #F7F8F5;
+  --bg-dock: rgba(255, 255, 255, 0.92);
   --bg-dock-fallback: #FFFFFF;
 
-  --ink-primary: #28253B;
-  --ink-secondary: #554E7B;
-  --ink-tertiary: #7A7499;
+  --ink-primary: #10201A;
+  --ink-secondary: #4C6057;
+  --ink-tertiary: #63786E;
   --ink-on-accent: #FFFFFF;
-  --ink-utility-btn: #28253B;
-  --bg-utility-btn: #EDECFB;
+  --ink-utility-btn: #10201A;
+  --bg-utility-btn: #EDF3EF;
 
-  --hairline: rgba(40, 37, 59, 0.10);
-  --divider: rgba(40, 37, 59, 0.09);
-  --tab-inactive: #7A7499;
+  --hairline: rgba(16, 32, 26, 0.09);
+  --divider: rgba(16, 32, 26, 0.09);
+  --tab-inactive: #63786E;
 
-  --accent: #5266EB;
-  --accent-pressed: #3F52D1;
-  --accent-periwinkle: #5266EB;
-  --accent-soft: #EDECFB;
-  --accent-focus: rgba(82, 102, 235, 0.35);
-  --hero-glow: radial-gradient(65% 75% at 22% 15%, rgba(82, 102, 235, 0.12) 0%, rgba(237, 236, 251, 0.55) 52%, transparent 100%);
+  --accent: #0B6B48;
+  --accent-pressed: #085438;
+  --accent-periwinkle: #0B6B48;
+  --accent-soft: #E6F2EC;
+  --accent-focus: rgba(11, 107, 72, 0.32);
+  --gold: #856A2C;
+  --gold-hairline: rgba(133, 106, 44, 0.32);
+  --hero-glow: radial-gradient(65% 75% at 22% 15%, rgba(11, 107, 72, 0.10) 0%, rgba(230, 242, 236, 0.5) 52%, transparent 100%);
 
-  --status-ok: #198754;
-  --status-ok-bg: rgba(25, 135, 84, 0.11);
-  --status-warn: #B86E00;
-  --status-warn-bg: rgba(245, 165, 36, 0.16);
-  --status-bad: #C93B3B;
-  --status-bad-bg: rgba(201, 59, 59, 0.11);
+  --status-ok: #127848;
+  --status-ok-bg: rgba(18, 120, 72, 0.11);
+  --status-warn: #A36200;
+  --status-warn-bg: rgba(245, 185, 66, 0.18);
+  --status-bad: #C43232;
+  --status-bad-bg: rgba(196, 50, 50, 0.11);
 
-  --shadow-float: 0 12px 32px rgba(40, 37, 59, 0.14);
+  --shadow-float: 0 12px 32px rgba(16, 32, 26, 0.12);
 }

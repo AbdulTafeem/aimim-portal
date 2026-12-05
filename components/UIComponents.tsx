@@ -9,7 +9,7 @@ import { useModalLock, useHistoryModal } from '../lib/hooks';
 import { backdropVariants, sheetVariants } from '../lib/motion';
 
 /* ============================================================================
-   1. Button (Mercury Pill Button)
+   1. Button (Emerald Pill Button)
    ============================================================================ */
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'utility' | 'ghost';
@@ -89,7 +89,7 @@ export const Badge = React.memo(
 Badge.displayName = 'Badge';
 
 /* ============================================================================
-   4. Card (Surface-Fill Card, 12px Radius)
+   4. Card (Surface-Fill Card, 16px Radius)
    ============================================================================ */
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   tappable?: boolean;

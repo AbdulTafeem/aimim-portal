@@ -24,6 +24,9 @@ module.exports = {
           periwinkle: 'var(--accent-periwinkle)',
           soft: 'var(--accent-soft)',
         },
+        gold: {
+          DEFAULT: 'var(--gold)',
+        },
         canvas: {
           page: 'var(--bg-page)',
           card: 'var(--bg-card)',
@@ -46,8 +49,8 @@ module.exports = {
       },
       borderRadius: {
         sm: '8px',
-        md: '12px',
-        lg: '16px',
+        md: '16px',
+        lg: '24px',
         sheet: '24px',
         pill: '9999px',
       },

@@ -36,6 +36,8 @@ function DesktopAnalyticsComponent({ metrics, pct, onGoRecords }: DesktopAnalyti
     { total: 0, approved: 0, dmSent: 0 }
   );
 
+  const totalPending =
+    metrics.aging['0-3'] + metrics.aging['4-7'] + metrics.aging['8+'] + metrics.aging.unknown;
   const approvalRate = totals.total > 0 ? Math.round((totals.approved / totals.total) * 100) : 0;
   const dmCompletionRate = totals.total > 0 ? Math.round((totals.dmSent / totals.total) * 100) : 0;
 
@@ -53,9 +55,10 @@ function DesktopAnalyticsComponent({ metrics, pct, onGoRecords }: DesktopAnalyti
 
       <div className="dk-grid">
         {/* Completion Rings */}
-        <div className="dk-col-4 dk-card" style={{ justifyContent: 'space-between' }}>
-          <div className="dk-card-header">
+        <div className="dk-col-4 dk-card" style={{ justifyContent: 'space-between', minHeight: 256 }}>
+          <div className="dk-card-header" style={{ marginBottom: 8 }}>
             <h2>Completion rates</h2>
+            <span className="eyebrow tabular-nums">{totals.total} total</span>
           </div>
           <div
             style={{
@@ -63,7 +66,8 @@ function DesktopAnalyticsComponent({ metrics, pct, onGoRecords }: DesktopAnalyti
               alignItems: 'center',
               justifyContent: 'space-around',
               gap: 16,
-              padding: '8px 0',
+              padding: '12px 0',
+              flex: 1,
             }}
           >
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
@@ -78,100 +82,109 @@ function DesktopAnalyticsComponent({ metrics, pct, onGoRecords }: DesktopAnalyti
         </div>
 
         {/* Pending Aging */}
-        <div className="dk-col-4 dk-card">
-          <div className="dk-card-header">
-            <h2>Pending aging</h2>
-          </div>
-          <div className="dk-list-bars">
-            {[
-              { label: '0–3 days', count: metrics.aging['0-3'], color: 'var(--status-ok)' },
-              { label: '4–7 days', count: metrics.aging['4-7'], color: 'var(--status-warn)' },
-              { label: '8+ days overdue', count: metrics.aging['8+'], color: 'var(--status-bad)' },
-            ].map((b) => (
-              <button
-                key={b.label}
-                type="button"
-                className="dk-bar-row"
-                style={{ textAlign: 'left', width: '100%' }}
-                onClick={() => onGoRecords('Pending')}
-              >
-                <div className="dk-bar-labels">
-                  <span style={{ fontWeight: b.label.startsWith('8+') ? 480 : 400 }}>{b.label}</span>
-                  <span className="tabular-nums" style={{ fontWeight: 480 }}>
-                    {b.count}
-                  </span>
-                </div>
-                <div className="dk-progress">
-                  <div
-                    className="dk-progress-fill"
-                    style={{
-                      transform: `scaleX(${clampScale(pct(b.count) / 100)})`,
-                      backgroundColor: b.color,
-                    }}
-                  />
-                </div>
-              </button>
-            ))}
-
-            {metrics.aging.unknown > 0 && (
-              <div className="fine-print tabular-nums">Unknown date: {metrics.aging.unknown}</div>
-            )}
-          </div>
-        </div>
-
-        {/* Rejection Reasons */}
-        <div className="dk-col-4 dk-card">
-          <div className="dk-card-header">
-            <h2>Rejection reasons</h2>
-          </div>
-          <div className="dk-list-bars" style={{ maxHeight: 220, overflowY: 'auto' }}>
-            {metrics.rejectBreakdown.length === 0 && (
-              <p className="caption">No rejected applications found.</p>
-            )}
-            {metrics.rejectBreakdown.map(([reason, count]) => {
-              const ratio = metrics.rejected > 0 ? count / metrics.rejected : 0;
-              return (
+        <div className="dk-col-4 dk-card" style={{ justifyContent: 'space-between', minHeight: 256 }}>
+          <div>
+            <div className="dk-card-header" style={{ marginBottom: 12 }}>
+              <h2>Pending aging</h2>
+              <span className="eyebrow tabular-nums">{totalPending} pending</span>
+            </div>
+            <div className="dk-list-bars">
+              {[
+                { label: '0–3 days', count: metrics.aging['0-3'], color: 'var(--status-ok)' },
+                { label: '4–7 days', count: metrics.aging['4-7'], color: 'var(--status-warn)' },
+                { label: '8+ days overdue', count: metrics.aging['8+'], color: 'var(--status-bad)' },
+              ].map((b) => (
                 <button
-                  key={reason}
+                  key={b.label}
                   type="button"
                   className="dk-bar-row"
                   style={{ textAlign: 'left', width: '100%' }}
-                  onClick={() => onGoRecords('Rejected', 'All', 'All', reason)}
+                  onClick={() => onGoRecords('Pending')}
                 >
                   <div className="dk-bar-labels">
-                    <span
-                      style={{
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        maxWidth: '75%',
-                      }}
-                    >
-                      {reason}
-                    </span>
+                    <span style={{ fontWeight: b.label.startsWith('8+') ? 480 : 400 }}>{b.label}</span>
                     <span className="tabular-nums" style={{ fontWeight: 480 }}>
-                      {count}
+                      {b.count}
                     </span>
                   </div>
                   <div className="dk-progress">
                     <div
                       className="dk-progress-fill"
                       style={{
-                        transform: `scaleX(${clampScale(ratio)})`,
-                        backgroundColor: 'var(--status-bad)',
+                        transform: `scaleX(${clampScale(pct(b.count) / 100)})`,
+                        backgroundColor: b.color,
                       }}
                     />
                   </div>
                 </button>
-              );
-            })}
+              ))}
+            </div>
+          </div>
+
+          {metrics.aging.unknown > 0 && (
+            <div className="fine-print tabular-nums" style={{ paddingTop: 8 }}>
+              Unknown date: {metrics.aging.unknown}
+            </div>
+          )}
+        </div>
+
+        {/* Rejection Reasons */}
+        <div className="dk-col-4 dk-card" style={{ justifyContent: 'space-between', minHeight: 256 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
+            <div className="dk-card-header" style={{ marginBottom: 12 }}>
+              <h2>Rejection reasons</h2>
+              <span className="eyebrow tabular-nums">{metrics.rejected} rejected</span>
+            </div>
+            <div className="dk-list-bars" style={{ maxHeight: 176, overflowY: 'auto' }}>
+              {metrics.rejectBreakdown.length === 0 && (
+                <p className="caption">No rejected applications found.</p>
+              )}
+              {metrics.rejectBreakdown.map(([reason, count]) => {
+                const ratio = metrics.rejected > 0 ? count / metrics.rejected : 0;
+                return (
+                  <button
+                    key={reason}
+                    type="button"
+                    className="dk-bar-row"
+                    style={{ textAlign: 'left', width: '100%' }}
+                    onClick={() => onGoRecords('Rejected', 'All', 'All', reason)}
+                  >
+                    <div className="dk-bar-labels">
+                      <span
+                        style={{
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          maxWidth: '75%',
+                        }}
+                      >
+                        {reason}
+                      </span>
+                      <span className="tabular-nums" style={{ fontWeight: 480 }}>
+                        {count}
+                      </span>
+                    </div>
+                    <div className="dk-progress">
+                      <div
+                        className="dk-progress-fill"
+                        style={{
+                          transform: `scaleX(${clampScale(ratio)})`,
+                          backgroundColor: 'var(--status-bad)',
+                        }}
+                      />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
         {/* Team Performance Table */}
         <div className="dk-col-12 dk-card" style={{ padding: 0, overflow: 'hidden' }}>
-          <div style={{ padding: '24px 24px 16px' }}>
+          <div style={{ padding: '20px 24px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <h2>Team performance</h2>
+            <span className="eyebrow tabular-nums">{metrics.memberReport.length} members</span>
           </div>
           <div style={{ overflowX: 'auto' }}>
             <table className="dk-table dk-static-head">

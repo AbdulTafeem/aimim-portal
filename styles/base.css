@@ -1,4 +1,4 @@
-/* styles/base.css — Mercury Night Typography & Base Rules */
+/* styles/base.css — Emerald Reserve Typography & Base Rules */
 
 *,
 *::before,
@@ -30,7 +30,7 @@ body {
   touch-action: manipulation;
 }
 
-/* Light Precision Typography Hierarchy (No Heavy Bold) */
+/* Light Precision Typography Hierarchy */
 h1, h2, h3, h4 {
   margin: 0;
   color: var(--ink-primary);
@@ -86,7 +86,7 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-periwinkle);
   outline-offset: 2px;
 }
 
@@ -134,7 +134,7 @@ button {
   color: var(--ink-tertiary);
 }
 
-/* Frosted Chrome Utility (Header & Floating Dock Only — Max 2 Blur Layers) */
+/* Frosted Chrome Utility */
 .ios-frosted {
   background: var(--bg-chrome-fallback);
 }

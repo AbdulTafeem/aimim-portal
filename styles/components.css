@@ -1,7 +1,7 @@
-/* styles/components.css — Mercury Night Primitives */
+/* styles/components.css — OLED Black & Emerald Reserve Primitives */
 
 /* ==========================================================================
-   PILL BUTTONS (40px Radius)
+   PILL BUTTONS
    ========================================================================== */
 .ios-btn {
   display: inline-flex;
@@ -18,7 +18,7 @@
   white-space: nowrap;
   user-select: none;
   border: 0;
-  transition: transform 150ms var(--ease-out-expo), background-color 150ms ease, opacity 150ms ease;
+  transition: transform 160ms var(--ease-out-expo), background-color 160ms ease, opacity 160ms ease;
 }
 
 .ios-btn:active:not(:disabled) {
@@ -90,7 +90,7 @@
   place-items: center;
   flex-shrink: 0;
   position: relative;
-  transition: transform 150ms var(--ease-out-expo), background-color 150ms ease, color 150ms ease;
+  transition: transform 160ms var(--ease-out-expo), background-color 160ms ease, color 160ms ease;
 }
 
 .ios-icon-btn:hover:not(:disabled) {
@@ -156,10 +156,11 @@
 }
 
 /* ==========================================================================
-   SURFACE-FILL CARDS & GROUPED LISTS (Separated by Fill, Not Borders/Shadows)
+   OLED CARDS & GROUPED LISTS (Subtle Hairline Definition on Pure Black)
    ========================================================================== */
 .ios-card {
   background-color: var(--bg-card);
+  border: 1px solid var(--hairline);
   border-radius: var(--r-md);
   padding: 16px;
 }
@@ -172,7 +173,7 @@
 
 .ios-card--tappable {
   cursor: pointer;
-  transition: transform 150ms var(--ease-out-expo), background-color 150ms ease;
+  transition: transform 160ms var(--ease-out-expo), background-color 160ms ease, border-color 160ms ease;
 }
 
 .ios-card--tappable:hover {
@@ -200,6 +201,7 @@
 
 .ios-grouped-list {
   background-color: var(--bg-grouped-row);
+  border: 1px solid var(--hairline);
   border-radius: var(--r-md);
   overflow: hidden;
 }
@@ -215,7 +217,7 @@
   color: var(--ink-primary);
   text-align: left;
   width: 100%;
-  transition: background-color 150ms ease;
+  transition: background-color 160ms ease;
 }
 
 .ios-list-row + .ios-list-row::before {
@@ -273,7 +275,7 @@
 }
 
 /* ==========================================================================
-   PILL SEARCH FIELD (44px Height, 16px Input Font Size)
+   PILL SEARCH FIELD (Single Crisp Clear Button, No Duplicate Browser X)
    ========================================================================== */
 .ios-search {
   position: relative;
@@ -284,12 +286,14 @@
   width: 100%;
   border-radius: var(--r-pill);
   background-color: var(--bg-elevated);
-  padding: 0 12px 0 16px;
+  border: 1px solid var(--hairline);
+  padding: 0 10px 0 16px;
   gap: 8px;
-  transition: box-shadow 150ms ease;
+  transition: box-shadow 160ms ease, border-color 160ms ease;
 }
 
 .ios-search:focus-within {
+  border-color: var(--accent-periwinkle);
   box-shadow: 0 0 0 2px var(--accent-focus);
 }
 
@@ -315,15 +319,31 @@
   color: var(--ink-tertiary);
 }
 
+/* Hide browser native search cancel icon so only .ios-search__clear renders */
+.ios-search__input::-webkit-search-cancel-button,
+.ios-search__input::-webkit-search-decoration,
+.ios-search__input::-webkit-search-results-button,
+.ios-search__input::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
 .ios-search__clear {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: var(--r-pill);
   background-color: var(--bg-icon-btn);
   color: var(--ink-secondary);
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.ios-search__clear:hover {
+  background-color: var(--bg-secondary-pill);
+  color: var(--ink-primary);
 }
 
 /* ==========================================================================
@@ -336,6 +356,7 @@
   padding: 4px;
   border-radius: var(--r-pill);
   background-color: var(--bg-elevated);
+  border: 1px solid var(--hairline);
   overflow-x: auto;
   scrollbar-width: none;
   max-width: 100%;
@@ -354,7 +375,7 @@
   font-weight: 460;
   color: var(--ink-secondary);
   white-space: nowrap;
-  transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
+  transition: background-color 160ms ease, color 160ms ease, transform 160ms ease;
 }
 
 .ios-seg__btn:hover {
@@ -387,7 +408,7 @@
 .ios-sheet-backdrop {
   position: absolute;
   inset: 0;
-  background-color: rgba(10, 10, 18, 0.65);
+  background-color: rgba(0, 0, 0, 0.78);
 }
 
 .ios-sheet-panel {
@@ -397,6 +418,7 @@
   max-width: 560px;
   max-height: 92dvh;
   background-color: var(--bg-card);
+  border-top: 1px solid var(--hairline);
   border-radius: var(--r-sheet) var(--r-sheet) 0 0;
   box-shadow: var(--shadow-float);
   display: flex;
@@ -450,6 +472,7 @@
    ========================================================================== */
 .ios-skeleton {
   background-color: var(--bg-card);
+  border: 1px solid var(--hairline);
   border-radius: var(--r-md);
   animation: mercury-skel-fade 1.5s ease-in-out infinite;
 }
