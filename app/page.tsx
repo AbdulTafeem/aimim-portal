@@ -1,4 +1,5 @@
-﻿'use client';
+// app/page.tsx
+'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
 import { LazyMotion, domAnimation, m, useReducedMotion } from 'framer-motion';
@@ -16,6 +17,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import Dashboard from '@/components/Dashboard';
+import CivicIsometricMark from '@/components/CivicIsometricMark';
 import { Button, BottomSheet, GroupedList, ListRow } from '@/components/UIComponents';
 import { INFO_CONTENT } from '@/lib/utils';
 import { EASE_OUT_EXPO } from '@/lib/motion';
@@ -24,18 +26,18 @@ import '../styles/login.css';
 const FEATURE_CARDS = [
   {
     icon: RefreshCw,
-    title: 'Realtime sheet sync',
-    desc: 'Automatic updates every 2 minutes from the central directory',
+    title: 'Live Directory Sync',
+    desc: 'Syncs every 2 minutes with the central constituency register',
   },
   {
     icon: MessageCircle,
-    title: 'One-tap WhatsApp DMs',
-    desc: 'Ready templates for approved, pending and correction updates',
+    title: 'Direct Citizen Alerts',
+    desc: 'Official WhatsApp updates for approvals, pending reviews, and corrections',
   },
   {
     icon: BarChart3,
-    title: 'Ward-wise tracking',
-    desc: 'Live application counts and electoral rolls across parts 97–122',
+    title: 'Electoral Roll Verification',
+    desc: 'Ward-level tracking and voter roll search across Parts 97–122',
   },
 ];
 
@@ -154,7 +156,7 @@ export default function Home() {
           backgroundColor: 'var(--bg-page)',
         }}
       >
-        <Loader2 style={{ width: 28, height: 28, color: 'var(--accent-periwinkle)' }} className="animate-spin" />
+        <Loader2 style={{ width: 28, height: 28, color: 'var(--accent)' }} className="animate-spin" />
       </div>
     );
   }
@@ -178,10 +180,8 @@ export default function Home() {
   return (
     <LazyMotion features={domAnimation}>
       <div className="mn-login-shell">
-        <div className="mn-login-glow" aria-hidden="true" />
-
         <m.main className="mn-login-container" {...enterProps}>
-          {/* Brand & Feature Panel */}
+          {/* Brand, Multilingual Header & Feature Panel */}
           <section className="mn-login-brand">
             <div className="mn-login-header">
               <div className="mn-login-emblem">
@@ -189,10 +189,21 @@ export default function Home() {
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <span className="mn-login-eyebrow">DEV 121 · Bandlaguda Jagir</span>
-                <h1 className="mn-login-title">AIMIM Portal</h1>
+                <span className="mn-login-eyebrow">Constituency Voter Helpdesk · DEV 121</span>
+                <h1 className="mn-login-title">AIMIM Bandlaguda Jagir</h1>
+                <div className="mn-login-multilingual">
+                  <span className="font-urdu" lang="ur" dir="rtl">
+                    آل انڈیا مجلس اتحاد المسلمین بندلہ گوڑہ جاگیر
+                  </span>
+                  <span aria-hidden="true" style={{ color: 'var(--gold)' }}>
+                    ·
+                  </span>
+                  <span className="font-hindi" lang="hi">
+                    एआईएमआईएम बंदलागुड़ा जागीर
+                  </span>
+                </div>
                 <p className="mn-login-sub">
-                  Voter ID application management, ward tracking, and direct applicant updates for the Bandlaguda Jagir team.
+                  Official Voter ID facilitation, ward-wise electoral roll verification, and direct citizen status updates for Bandlaguda Jagir (Parts 97–122).
                 </p>
               </div>
             </div>
@@ -215,25 +226,36 @@ export default function Home() {
             </div>
           </section>
 
-          {/* Passkey Card */}
+          {/* Passkey Card + Interactive Isometric Civic Figure */}
           <section className="mn-login-card" aria-label="Team sign in">
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'center',
+                paddingBottom: 8,
+                borderBottom: '1px solid var(--divider)',
+              }}
+            >
+              <CivicIsometricMark plateColor="var(--bg-card)" />
+            </div>
+
             <div className="mn-login-card__head">
               <div
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 6,
-                  color: 'var(--accent-periwinkle)',
+                  color: 'var(--accent)',
                   fontSize: 12,
-                  fontWeight: 480,
+                  fontWeight: 600,
                   marginBottom: 4,
                 }}
               >
                 <ShieldCheck size={15} />
-                <span>Authorized Team Access</span>
+                <span>Authorized Executive Access</span>
               </div>
-              <h2 className="mn-login-card__title">Sign in to workspace</h2>
-              <p className="mn-login-card__sub">Enter your team executive passkey to continue.</p>
+              <h2 className="mn-login-card__title">Executive Sign In</h2>
+              <p className="mn-login-card__sub">Enter your authorized passkey to access constituency records.</p>
             </div>
 
             <form ref={formRef} onSubmit={handleLogin} className="mn-login-form" noValidate>
@@ -281,7 +303,7 @@ export default function Home() {
                 {isSubmitting ? (
                   <Loader2 size={20} className="animate-spin" />
                 ) : (
-                  'Continue'
+                  'Access Portal'
                 )}
               </Button>
             </form>
@@ -379,7 +401,7 @@ export default function Home() {
               <button
                 type="button"
                 onClick={() => setInfoModal('support')}
-                style={{ color: 'var(--accent-periwinkle)', fontWeight: 500 }}
+                style={{ color: 'var(--accent)', fontWeight: 600 }}
               >
                 Contact support
               </button>

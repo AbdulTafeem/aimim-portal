@@ -1,7 +1,8 @@
-// components/mobile/MobileShell.tsx
+﻿// components/mobile/MobileShell.tsx
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import {
   m,
   useScroll,
@@ -13,7 +14,7 @@ import {
 import {
   RefreshCw,
   Loader2,
-  Home,
+  LayoutDashboard,
   FileText,
   Bell,
   BookOpen,
@@ -32,20 +33,21 @@ import {
   ListRow,
   Skeleton,
 } from '../UIComponents';
-import { SPRING_SNAPPY } from '../../lib/motion';
 import { Avatar, todayLabel, greetingFor } from './MobileShared';
 import MobileOverview, { MobileMetricsSummary } from './MobileOverview';
 import MobileRecords from './MobileRecords';
 import MobilePending from './MobilePending';
 import MobileAnalytics, { MobileAnalyticsMetrics } from './MobileAnalytics';
-import MobileRolls, { RollDatasetKey } from './MobileRolls';
+import type { RollDatasetKey } from './MobileRolls';
+
+const MobileRolls = dynamic(() => import('./MobileRolls'), { ssr: false });
 
 const MOBILE_TABS = [
-  { id: 'Overview', label: 'Home', icon: Home },
+  { id: 'Overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'Records', label: 'Records', icon: FileText },
   { id: 'Pending DMs', label: 'DMs', icon: Bell },
   { id: 'Rolls', label: 'Rolls', icon: BookOpen },
-  { id: 'Analytics', label: 'Stats', icon: BarChart3 },
+  { id: 'Analytics', label: 'Analytics', icon: BarChart3 },
 ];
 
 type ThemePref = 'system' | 'light' | 'dark';
@@ -64,13 +66,11 @@ interface MobileShellProps {
   executeDmSentWrite: (item: RecordItem, markState: boolean) => Promise<void>;
   isWritingDmId: string | null;
   triggerWhatsAppFlow: (item: RecordItem, e?: React.MouseEvent) => void;
-  // Overview & Analytics
   metricsSummary: MobileMetricsSummary;
   analyticsMetrics: MobileAnalyticsMetrics;
   pendingDms: RecordItem[];
   pct: (n: number) => number;
   goRecords: (status: string, ward?: string, worker?: string, reject?: string) => void;
-  // Records & Filters
   data: RecordItem[];
   filteredData: RecordItem[];
   visibleCount: number;
@@ -94,12 +94,10 @@ interface MobileShellProps {
   resetFilters: () => void;
   showMobileFilters: boolean;
   setShowMobileFilters: (val: boolean) => void;
-  // User Menu
   showUserMenu: boolean;
   setShowUserMenu: (val: boolean) => void;
   setShowIdentityPicker: (val: boolean) => void;
   performLogout: () => void;
-  // Lazy-loaded RecordSheet slot
   recordSheetNode: React.ReactNode;
 }
 
@@ -152,14 +150,6 @@ export default function MobileShell({
 }: MobileShellProps) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [selectedRoll, setSelectedRoll] = useState<RollDatasetKey>('kismatpur');
-  const [rollTotals, setRollTotals] = useState<{
-    kismatpur: number | null;
-    draft2026: number | null;
-  }>({
-    kismatpur: null,
-    draft2026: null,
-  });
-
   const [themePref, setThemePref] = useState<ThemePref>(() => {
     if (typeof window !== 'undefined') {
       try {
@@ -167,7 +157,7 @@ export default function MobileShell({
         if (saved === 'light' || saved === 'dark') return saved;
       } catch {}
     }
-    return 'system';
+    return 'light';
   });
 
   const applyTheme = (next: ThemePref) => {
@@ -177,6 +167,8 @@ export default function MobileShell({
       root.classList.remove('light', 'dark');
       if (next === 'system') {
         localStorage.removeItem('aimim_theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        root.classList.add(prefersDark ? 'dark' : 'light');
       } else {
         root.classList.add(next);
         localStorage.setItem('aimim_theme', next);
@@ -184,19 +176,6 @@ export default function MobileShell({
     } catch {}
   };
 
-  const handleRollLoaded = useCallback((roll: RollDatasetKey, total: number) => {
-    setRollTotals((prev) => (prev[roll] === total ? prev : { ...prev, [roll]: total }));
-  }, []);
-
-  const handleOpenRoll = useCallback(
-    (rollKey: RollDatasetKey) => {
-      setSelectedRoll(rollKey);
-      onTabChange('Rolls');
-    },
-    [onTabChange]
-  );
-
-  // Single scroll listener: collapses 30px large title into 16px centered header title
   const { scrollY } = useScroll();
   const inlineTitleOpacity = useTransform(scrollY, [24, 52], [0, 1]);
   const largeTitleOpacity = useTransform(scrollY, [0, 44], [1, 0]);
@@ -207,7 +186,6 @@ export default function MobileShell({
     setIsScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
   });
 
-  // Finger-following Pull-to-Refresh (transform + opacity only)
   const ptrY = useMotionValue(-56);
   const ptrOpacity = useTransform(ptrY, [-56, -12, 16], [0, 0.75, 1]);
   const ptrScale = useTransform(ptrY, [-56, 16], [0.85, 1]);
@@ -287,19 +265,17 @@ export default function MobileShell({
     rejectFilter !== 'All';
 
   const headerTitle =
-    activeTab === 'Overview'
-      ? 'Home'
-      : activeTab === 'Pending DMs'
+    activeTab === 'Pending DMs'
       ? 'DMs'
-      : activeTab === 'Analytics'
-      ? 'Stats'
+      : activeTab === 'Rolls'
+      ? 'Electoral Rolls'
       : activeTab;
 
   return (
     <>
       {recordSheetNode}
 
-      {/* Top Collapsible Greeting Header (Frosted Blur Layer #1) */}
+      {/* Top Navigation Bar */}
       <header className={`ios-m-header ios-frosted ${isScrolled ? 'is-scrolled' : ''}`}>
         <div className="ios-m-header__bar">
           <div className="ios-m-header__left">
@@ -346,21 +322,19 @@ export default function MobileShell({
             scale: ptrScale,
           }}
         >
-          <Loader2
-            size={16}
-            className="animate-spin"
-            style={{ color: 'var(--accent-periwinkle)' }}
-          />
+          <Loader2 size={16} className="animate-spin" style={{ color: 'var(--accent)' }} />
           <span>Syncing</span>
         </m.div>
 
-        {/* Collapsing Greeting / Page Title */}
+        {/* Collapsing Title */}
         <m.div
           style={{ opacity: largeTitleOpacity, y: largeTitleY }}
           className="ios-m-large-title-wrap"
         >
           {activeTab === 'Overview' && (
-            <div className="ios-m-large-title-eyebrow">{todayLabel()}</div>
+            <div className="ios-m-large-title-eyebrow">
+              DEV 121 · {todayLabel()}
+            </div>
           )}
           <h1 className="ios-m-large-title">
             {activeTab === 'Overview' ? `${greetingFor()}, ${firstName}` : headerTitle}
@@ -376,7 +350,9 @@ export default function MobileShell({
             </p>
           )}
           {activeTab === 'Rolls' && (
-            <p className="ios-m-large-sub">Bandlaguda Jagir Electoral Rolls · Parts 97–122</p>
+            <p className="ios-m-large-sub">
+              Bandlaguda Jagir · Parts 97 to 122
+            </p>
           )}
         </m.div>
 
@@ -384,7 +360,7 @@ export default function MobileShell({
         {showSkeleton && activeTab !== 'Rolls' ? (
           <div className="ios-m-stack">
             <Skeleton height={168} />
-            <Skeleton height={104} />
+            <Skeleton height={120} />
             <Skeleton height={180} />
           </div>
         ) : activeTab === 'Overview' ? (
@@ -392,14 +368,11 @@ export default function MobileShell({
             firstName={firstName}
             metrics={metricsSummary}
             wardSummaries={wardSummaries}
-            kismatpurTotal={rollTotals.kismatpur}
-            draft2026Total={rollTotals.draft2026}
             pct={pct}
             titleY={largeTitleY}
             titleOpacity={largeTitleOpacity}
             onGoRecords={goRecords}
             onNavigateTab={onTabChange}
-            onOpenRoll={handleOpenRoll}
           />
         ) : activeTab === 'Records' ? (
           <MobileRecords
@@ -433,7 +406,6 @@ export default function MobileShell({
           <MobileRolls
             selectedRoll={selectedRoll}
             onSelectRoll={setSelectedRoll}
-            onRollLoaded={handleRollLoaded}
           />
         ) : (
           <MobileAnalytics
@@ -444,42 +416,32 @@ export default function MobileShell({
         )}
       </main>
 
-      {/* Floating Bottom Dock with 5 Tabs & Animated Active Pill (Frosted Blur Layer #2) */}
-      <div className="mn-dock-wrap">
-        <nav className="mn-dock" aria-label="Primary tabs">
-          {MOBILE_TABS.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                className="mn-dock__item"
-                onClick={() => onTabChange(tab.id)}
-                aria-current={active ? 'page' : undefined}
-              >
-                {active && (
-                  <m.span
-                    layoutId="mn-dock-active-pill"
-                    className="mn-dock__pill"
-                    transition={SPRING_SNAPPY}
-                    aria-hidden="true"
-                  />
+      {/* Bottom Tab Bar (5 Tabs including Electoral Rolls) */}
+      <nav className="ios-tabbar ios-frosted" aria-label="Primary tabs">
+        {MOBILE_TABS.map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              className="ios-tabbar__item"
+              onClick={() => onTabChange(tab.id)}
+              aria-current={active ? 'page' : undefined}
+            >
+              <span className="ios-tabbar__icon-wrap">
+                <Icon size={22} strokeWidth={active ? 2.25 : 1.75} />
+                {tab.id === 'Pending DMs' && pendingDms.length > 0 && (
+                  <span className="ios-tabbar__badge">
+                    {pendingDms.length > 99 ? '99+' : pendingDms.length}
+                  </span>
                 )}
-                <span className="mn-dock__icon-wrap">
-                  <Icon size={20} strokeWidth={active ? 2.1 : 1.75} />
-                  {tab.id === 'Pending DMs' && pendingDms.length > 0 && (
-                    <span className="mn-dock__badge">
-                      {pendingDms.length > 99 ? '99+' : pendingDms.length}
-                    </span>
-                  )}
-                </span>
-                <span className="mn-dock__label">{tab.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-      </div>
+              </span>
+              <span className="ios-tabbar__label">{tab.label}</span>
+            </button>
+          );
+        })}
+      </nav>
 
       {/* Filters Bottom Sheet */}
       <BottomSheet
@@ -495,9 +457,9 @@ export default function MobileShell({
                 setShowMobileFilters(false);
               }}
               style={{
-                color: 'var(--accent-periwinkle)',
-                fontSize: 13,
-                fontWeight: 480,
+                color: 'var(--accent)',
+                fontSize: 14,
+                fontWeight: 600,
                 minHeight: 44,
                 padding: '0 8px',
               }}
@@ -652,16 +614,16 @@ export default function MobileShell({
               onChange={(v) => applyTheme(v as ThemePref)}
               ariaLabel="Appearance theme"
               options={[
-                { label: 'System', value: 'system' },
                 { label: 'Light', value: 'light' },
                 { label: 'Dark', value: 'dark' },
+                { label: 'System', value: 'system' },
               ]}
             />
           </div>
 
           <GroupedList header="Session">
             <ListRow
-              leading={<Users size={20} style={{ color: 'var(--accent-periwinkle)' }} />}
+              leading={<Users size={20} style={{ color: 'var(--accent)' }} />}
               title="Switch Member"
               chevron
               onClick={() => {

@@ -1,4 +1,4 @@
-// components/MeadowFooter.tsx
+﻿// components/MeadowFooter.tsx
 'use client';
 
 import React from 'react';
@@ -20,9 +20,9 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
     <footer
       role="contentinfo"
       style={{
-        backgroundColor: 'var(--bg-page)',
+        backgroundColor: 'var(--bg-card)',
         borderTop: '1px solid var(--divider)',
-        padding: '18px 32px calc(18px + var(--safe-bottom))',
+        padding: '20px 32px calc(20px + var(--safe-bottom))',
         marginTop: 'auto',
       }}
     >
@@ -41,18 +41,18 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
           <img
             src="/images.jpg"
             alt="AIMIM"
-            width={22}
-            height={22}
+            width={24}
+            height={24}
             style={{
-              width: 22,
-              height: 22,
+              width: 24,
+              height: 24,
               borderRadius: 'var(--r-pill)',
-              border: '1px solid var(--gold)',
+              border: '1.5px solid var(--gold)',
               objectFit: 'cover',
               display: 'block',
             }}
           />
-          <span className="fine-print" style={{ color: 'var(--ink-secondary)' }}>
+          <span className="fine-print" style={{ color: 'var(--ink-primary)', fontWeight: 600 }}>
             AIMIM Bandlaguda Jagir · DEV 121
           </span>
           <span className="fine-print">
@@ -62,12 +62,14 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
 
         <nav
           aria-label="Footer links"
-          style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap' }}
+          style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}
         >
           {[
             { label: 'Overview', tab: 'Overview' },
             { label: 'Records', tab: 'Records' },
             { label: 'Pending DMs', tab: 'Pending DMs' },
+            { label: 'Kismatpur Roll', tab: 'KISMATPUR VOTES' },
+            { label: 'Draft 2026', tab: 'DRAFT LIST 2026' },
             { label: 'Analytics', tab: 'Analytics' },
           ].map((item) => (
             <button
@@ -75,12 +77,12 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
               type="button"
               onClick={() => handleNav(item.tab)}
               className="fine-print"
-              style={{ color: 'var(--ink-tertiary)', transition: 'color 150ms ease' }}
+              style={{ color: 'var(--ink-secondary)', fontWeight: 500, transition: 'color 150ms ease' }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.color = 'var(--ink-primary)';
+                e.currentTarget.style.color = 'var(--accent)';
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.color = 'var(--ink-tertiary)';
+                e.currentTarget.style.color = 'var(--ink-secondary)';
               }}
             >
               {item.label}
@@ -98,15 +100,16 @@ export default function MeadowFooter({ onNavigate, onOpenInfo }: MeadowFooterPro
               onClick={() => onOpenInfo?.(type)}
               className="fine-print"
               style={{
-                color: 'var(--ink-tertiary)',
+                color: 'var(--ink-secondary)',
+                fontWeight: 500,
                 textTransform: 'capitalize',
                 transition: 'color 150ms ease',
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.color = 'var(--accent-periwinkle)';
+                e.currentTarget.style.color = 'var(--accent)';
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.color = 'var(--ink-tertiary)';
+                e.currentTarget.style.color = 'var(--ink-secondary)';
               }}
             >
               {type}

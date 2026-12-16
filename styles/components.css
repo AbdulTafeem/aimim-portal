@@ -1,4 +1,8 @@
-/* styles/components.css — OLED Black & Emerald Reserve Primitives */
+﻿/* styles/components.css — Deccan Editorial Primitives & Hairline Surface Tokens */
+
+:root {
+  --hairline-plate: var(--bg-card);
+}
 
 /* ==========================================================================
    PILL BUTTONS
@@ -12,17 +16,17 @@
   padding: 10px 22px;
   border-radius: var(--r-pill);
   font-size: 15px;
-  font-weight: 480;
+  font-weight: 600;
   line-height: 1.25;
   letter-spacing: -0.01em;
   white-space: nowrap;
   user-select: none;
-  border: 0;
-  transition: transform 160ms var(--ease-out-expo), background-color 160ms ease, opacity 160ms ease;
+  border: 1px solid transparent;
+  transition: transform 160ms var(--ease-out-expo), background-color 160ms ease, border-color 160ms ease, opacity 160ms ease;
 }
 
 .ios-btn:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
 .ios-btn:disabled,
@@ -42,6 +46,7 @@
 
 .ios-btn--secondary {
   background-color: var(--bg-secondary-pill);
+  border-color: var(--hairline);
   color: var(--ink-primary);
 }
 
@@ -54,9 +59,10 @@
   padding: 8px 16px;
   border-radius: var(--r-pill);
   background-color: var(--bg-utility-btn);
+  border-color: var(--hairline);
   color: var(--ink-utility-btn);
   font-size: 14px;
-  font-weight: 460;
+  font-weight: 500;
 }
 
 .ios-btn--ghost {
@@ -64,6 +70,7 @@
   color: var(--ink-secondary);
   padding: 8px 14px;
   font-size: 14px;
+  font-weight: 500;
 }
 
 .ios-btn--ghost:hover:not(:disabled) {
@@ -85,6 +92,7 @@
   min-height: 44px;
   border-radius: var(--r-pill);
   background-color: var(--bg-icon-btn);
+  border: 1px solid var(--hairline);
   color: var(--ink-secondary);
   display: inline-grid;
   place-items: center;
@@ -117,7 +125,7 @@
   padding: 4px 10px;
   border-radius: var(--r-pill);
   font-size: 12px;
-  font-weight: 480;
+  font-weight: 600;
   line-height: 1.25;
   white-space: nowrap;
 }
@@ -156,12 +164,13 @@
 }
 
 /* ==========================================================================
-   OLED CARDS & GROUPED LISTS (Subtle Hairline Definition on Pure Black)
+   EDITORIAL CARDS & GROUPED LISTS
    ========================================================================== */
 .ios-card {
   background-color: var(--bg-card);
   border: 1px solid var(--hairline);
   border-radius: var(--r-md);
+  box-shadow: var(--shadow-card);
   padding: 16px;
 }
 
@@ -178,6 +187,7 @@
 
 .ios-card--tappable:hover {
   background-color: var(--bg-elevated);
+  border-color: var(--gold-hairline);
 }
 
 .ios-card--tappable:active {
@@ -193,7 +203,7 @@
 .ios-group-header {
   padding: 0 4px;
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--ink-tertiary);
@@ -203,6 +213,7 @@
   background-color: var(--bg-grouped-row);
   border: 1px solid var(--hairline);
   border-radius: var(--r-md);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
 }
 
@@ -249,7 +260,7 @@
 
 .ios-list-row__title {
   font-size: 15px;
-  font-weight: 460;
+  font-weight: 500;
   line-height: 1.35;
   color: var(--ink-primary);
   white-space: nowrap;
@@ -275,7 +286,7 @@
 }
 
 /* ==========================================================================
-   PILL SEARCH FIELD (Single Crisp Clear Button, No Duplicate Browser X)
+   PILL SEARCH FIELD
    ========================================================================== */
 .ios-search {
   position: relative;
@@ -285,7 +296,7 @@
   min-height: 44px;
   width: 100%;
   border-radius: var(--r-pill);
-  background-color: var(--bg-elevated);
+  background-color: var(--bg-card);
   border: 1px solid var(--hairline);
   padding: 0 10px 0 16px;
   gap: 8px;
@@ -293,8 +304,8 @@
 }
 
 .ios-search:focus-within {
-  border-color: var(--accent-periwinkle);
-  box-shadow: 0 0 0 2px var(--accent-focus);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-focus);
 }
 
 .ios-search__icon {
@@ -319,7 +330,6 @@
   color: var(--ink-tertiary);
 }
 
-/* Hide browser native search cancel icon so only .ios-search__clear renders */
 .ios-search__input::-webkit-search-cancel-button,
 .ios-search__input::-webkit-search-decoration,
 .ios-search__input::-webkit-search-results-button,
@@ -372,7 +382,7 @@
   padding: 6px 14px;
   border-radius: var(--r-pill);
   font-size: 13px;
-  font-weight: 460;
+  font-weight: 500;
   color: var(--ink-secondary);
   white-space: nowrap;
   transition: background-color 160ms ease, color 160ms ease, transform 160ms ease;
@@ -387,9 +397,10 @@
 }
 
 .ios-seg__btn[aria-pressed="true"] {
-  background-color: var(--bg-control);
+  background-color: var(--bg-card);
   color: var(--ink-primary);
-  font-weight: 500;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(20, 25, 23, 0.08);
 }
 
 /* ==========================================================================
@@ -408,7 +419,7 @@
 .ios-sheet-backdrop {
   position: absolute;
   inset: 0;
-  background-color: rgba(0, 0, 0, 0.78);
+  background-color: rgba(12, 16, 14, 0.56);
 }
 
 .ios-sheet-panel {
@@ -474,10 +485,10 @@
   background-color: var(--bg-card);
   border: 1px solid var(--hairline);
   border-radius: var(--r-md);
-  animation: mercury-skel-fade 1.5s ease-in-out infinite;
+  animation: editorial-skel-fade 1.5s ease-in-out infinite;
 }
 
-@keyframes mercury-skel-fade {
+@keyframes editorial-skel-fade {
   0%, 100% { opacity: 0.85; }
-  50% { opacity: 0.4; }
+  50% { opacity: 0.45; }
 }

@@ -2,6 +2,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { AnimatedNumber } from '../AnimatedNumber';
 import { Card, GroupedList, ListRow, Badge } from '../UIComponents';
 import { Avatar } from './MobileShared';
@@ -61,12 +62,12 @@ function MobileAnalyticsComponent({
 
   return (
     <div className="ios-m-stack">
-      {/* 1. Pending Aging Card */}
+      {/* 1. Apple Health-Style Pending Aging Card */}
       <Card>
         <div
           style={{
             display: 'flex',
-            alignItems: 'center',
+            alignItems: 'baseline',
             justifyContent: 'space-between',
             gap: 12,
             marginBottom: 4,
@@ -77,9 +78,9 @@ function MobileAnalyticsComponent({
             type="button"
             onClick={() => onGoRecords('Pending')}
             style={{
-              fontSize: 13,
-              fontWeight: 480,
-              color: 'var(--accent-periwinkle)',
+              fontSize: 14,
+              fontWeight: 600,
+              color: 'var(--accent)',
               minHeight: 44,
               padding: '0 4px',
             }}
@@ -90,10 +91,10 @@ function MobileAnalyticsComponent({
 
         <div
           style={{
-            fontSize: 32,
-            fontWeight: 360,
+            fontSize: 34,
+            fontWeight: 600,
             lineHeight: 1.1,
-            letterSpacing: '-0.025em',
+            letterSpacing: '-0.374px',
             color: 'var(--ink-primary)',
             marginBottom: 16,
           }}
@@ -102,8 +103,9 @@ function MobileAnalyticsComponent({
           <AnimatedNumber value={totalPendingAged} format />{' '}
           <span
             style={{
-              fontSize: 13,
+              fontSize: 14,
               fontWeight: 400,
+              letterSpacing: '-0.224px',
               color: 'var(--ink-secondary)',
             }}
           >
@@ -111,7 +113,7 @@ function MobileAnalyticsComponent({
           </span>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {agingBuckets.map((bucket) => (
             <button
               key={bucket.key}
@@ -136,7 +138,7 @@ function MobileAnalyticsComponent({
               >
                 <span
                   style={{
-                    fontWeight: bucket.key === '8+' ? 480 : 400,
+                    fontWeight: bucket.key === '8+' ? 600 : 400,
                     color:
                       bucket.key === '8+' ? 'var(--status-bad)' : 'var(--ink-primary)',
                   }}
@@ -146,7 +148,7 @@ function MobileAnalyticsComponent({
                 <span
                   className="tabular-nums"
                   style={{
-                    fontWeight: 480,
+                    fontWeight: 600,
                     color:
                       bucket.key === '8+' ? 'var(--status-bad)' : 'var(--ink-secondary)',
                   }}
@@ -179,7 +181,7 @@ function MobileAnalyticsComponent({
         <div
           style={{
             display: 'flex',
-            alignItems: 'center',
+            alignItems: 'baseline',
             justifyContent: 'space-between',
             gap: 12,
             marginBottom: 4,
@@ -190,9 +192,9 @@ function MobileAnalyticsComponent({
             type="button"
             onClick={() => onGoRecords('Rejected')}
             style={{
-              fontSize: 13,
-              fontWeight: 480,
-              color: 'var(--accent-periwinkle)',
+              fontSize: 14,
+              fontWeight: 600,
+              color: 'var(--accent)',
               minHeight: 44,
               padding: '0 4px',
             }}
@@ -203,10 +205,10 @@ function MobileAnalyticsComponent({
 
         <div
           style={{
-            fontSize: 32,
-            fontWeight: 360,
+            fontSize: 34,
+            fontWeight: 600,
             lineHeight: 1.1,
-            letterSpacing: '-0.025em',
+            letterSpacing: '-0.374px',
             color: 'var(--ink-primary)',
             marginBottom: 16,
           }}
@@ -215,8 +217,9 @@ function MobileAnalyticsComponent({
           <AnimatedNumber value={metrics.rejected} format />{' '}
           <span
             style={{
-              fontSize: 13,
+              fontSize: 14,
               fontWeight: 400,
+              letterSpacing: '-0.224px',
               color: 'var(--ink-secondary)',
             }}
           >
@@ -227,7 +230,7 @@ function MobileAnalyticsComponent({
         {metrics.rejectBreakdown.length === 0 ? (
           <p className="caption">No rejected applications found.</p>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             {metrics.rejectBreakdown.slice(0, 6).map(([reason, count]) => {
               const ratio = metrics.rejected > 0 ? count / metrics.rejected : 0;
               return (
@@ -265,7 +268,7 @@ function MobileAnalyticsComponent({
                     <span
                       className="tabular-nums"
                       style={{
-                        fontWeight: 480,
+                        fontWeight: 600,
                         color: 'var(--ink-secondary)',
                         flexShrink: 0,
                       }}
@@ -289,7 +292,7 @@ function MobileAnalyticsComponent({
         )}
       </Card>
 
-      {/* 3. Team Performance Grouped List */}
+      {/* 3. Team Performance Grouped Inset List */}
       <GroupedList header="Team Performance">
         {metrics.memberReport.length === 0 ? (
           <ListRow title="No assigned records" subtitle="Records will appear once synced" />
@@ -300,7 +303,7 @@ function MobileAnalyticsComponent({
               leading={<Avatar name={member} size={36} />}
               title={member}
               subtitle={`${stats.approved} approved · ${stats.pending} pending · ${stats.rejected} rejected · ${stats.dmSent} DMs`}
-              trailing={<Badge tone="accent" dot={false}>{stats.total}</Badge>}
+              trailing={<Badge tone="accent">{stats.total}</Badge>}
               chevron
               onClick={() => onGoRecords('All', 'All', member)}
             />

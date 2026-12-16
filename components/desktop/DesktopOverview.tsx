@@ -72,22 +72,45 @@ function DesktopOverviewComponent({
       label: 'Pending DMs',
       status: 'Pending DMs',
       value: metrics.pendingDmsCount,
-      dotColor: 'var(--accent-periwinkle)',
+      dotColor: 'var(--accent)',
       action: () => onNavigateTab('Pending DMs'),
     },
   ];
 
   return (
     <div>
-      <div className="dk-page-header">
-        <h1>
-          {greetingFor()}, {firstName}
-        </h1>
-        <p>{todayLabel()} · Bandlaguda Jagir Voter ID Portal</p>
+      <div className="dk-page-header dk-flex-between">
+        <div>
+          <h1>
+            {greetingFor()}, {firstName}
+          </h1>
+          <p>
+            {todayLabel()} · DEV 121 Bandlaguda Jagir Voter ID Portal
+          </p>
+        </div>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            fontSize: 13,
+            color: 'var(--ink-secondary)',
+          }}
+        >
+          <span className="font-urdu" lang="ur" dir="rtl">
+            آل انڈیا مجلس اتحاد المسلمین بندلہ گوڑہ جاگیر
+          </span>
+          <span aria-hidden="true" style={{ color: 'var(--gold)' }}>
+            ·
+          </span>
+          <span className="font-hindi" lang="hi">
+            एआईएमआईएम बंदलागुड़ा जागीर
+          </span>
+        </div>
       </div>
 
       <div className="dk-grid">
-        {/* Hero Card (12 Columns, Radial Indigo Glow) */}
+        {/* Hero Card (12 Columns, Editorial Brass Hairline) */}
         <div className="dk-col-12 dk-hero-card">
           <div className="dk-hero-inner">
             <div
@@ -117,18 +140,18 @@ function DesktopOverviewComponent({
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 12,
+                  gap: 16,
                   flexWrap: 'wrap',
                 }}
               >
-                <div style={{ textAlign: 'right', marginRight: 8 }}>
+                <div style={{ textAlign: 'right', marginRight: 4 }}>
                   <div className="eyebrow">Approval Rate</div>
                   <div
                     className="tabular-nums"
                     style={{
                       fontSize: 28,
-                      fontWeight: 380,
-                      color: 'var(--accent-periwinkle)',
+                      fontWeight: 650,
+                      color: 'var(--accent)',
                       lineHeight: 1.15,
                     }}
                   >
@@ -203,7 +226,7 @@ function DesktopOverviewComponent({
                     }}
                   />
                   Approved{' '}
-                  <b className="tabular-nums" style={{ fontWeight: 500, color: 'var(--ink-primary)' }}>
+                  <b className="tabular-nums" style={{ fontWeight: 600, color: 'var(--ink-primary)' }}>
                     {metrics.approved}
                   </b>
                 </span>
@@ -217,7 +240,7 @@ function DesktopOverviewComponent({
                     }}
                   />
                   Pending{' '}
-                  <b className="tabular-nums" style={{ fontWeight: 500, color: 'var(--ink-primary)' }}>
+                  <b className="tabular-nums" style={{ fontWeight: 600, color: 'var(--ink-primary)' }}>
                     {metrics.pending}
                   </b>
                 </span>
@@ -231,7 +254,7 @@ function DesktopOverviewComponent({
                     }}
                   />
                   Rejected{' '}
-                  <b className="tabular-nums" style={{ fontWeight: 500, color: 'var(--ink-primary)' }}>
+                  <b className="tabular-nums" style={{ fontWeight: 600, color: 'var(--ink-primary)' }}>
                     {metrics.rejected}
                   </b>
                 </span>
@@ -289,8 +312,8 @@ function DesktopOverviewComponent({
                   onClick={() => onGoRecords('All', w.name)}
                 >
                   <div className="dk-bar-labels">
-                    <span style={{ fontWeight: 460 }}>{w.name}</span>
-                    <span className="tabular-nums" style={{ fontWeight: 480 }}>
+                    <span style={{ fontWeight: 500 }} dir="auto">{w.name}</span>
+                    <span className="tabular-nums" style={{ fontWeight: 600 }}>
                       {w.total}{' '}
                       <span style={{ fontWeight: 400, color: 'var(--ink-tertiary)' }}>
                         · {w.pending} pending
@@ -317,7 +340,7 @@ function DesktopOverviewComponent({
               type="button"
               onClick={() => onGoRecords('All')}
               className="eyebrow"
-              style={{ color: 'var(--accent-periwinkle)' }}
+              style={{ color: 'var(--accent)' }}
             >
               View all
             </button>
@@ -336,9 +359,10 @@ function DesktopOverviewComponent({
                 >
                   <div style={{ minWidth: 0 }}>
                     <div
+                      dir="auto"
                       style={{
                         fontSize: 14,
-                        fontWeight: 460,
+                        fontWeight: 600,
                         color: 'var(--ink-primary)',
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
@@ -347,7 +371,7 @@ function DesktopOverviewComponent({
                     >
                       {r.name}
                     </div>
-                    <div className="fine-print tabular-nums" style={{ marginTop: 2 }}>
+                    <div className="fine-print mono-id" style={{ marginTop: 2 }}>
                       {displayCleanRef(r.refId)} · {r.locality}
                     </div>
                   </div>
